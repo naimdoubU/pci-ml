@@ -1,0 +1,134 @@
+{
+  "format_version": 3,
+  "model": "ANN",
+  "model_key": "ann",
+  "split_tag": "n100_t0.2_s0.01_p0",
+  "explainer": "DeepExplainer",
+  "shap_version": "0.54.1",
+  "baseline": "semua fitur distress = 0; TOTAL_DENSITY/TOTAL_L/TOTAL_M/TOTAL_H = 0",
+  "baseline_pci": 95.29763793945312,
+  "base_value": 95.29763793945312,
+  "ranking_basis": "mean_abs_shap",
+  "direction_note": "arah dihitung dari rata-rata SHAP bertanda; nilai bertanda tidak disimpan di artefak tabel",
+  "presence_definition": "total nilai mentah distress type > 0",
+  "n_explained": 238,
+  "n_features": 59,
+  "n_distress_types": 19,
+  "engineered_features": [
+    "TOTAL_DENSITY",
+    "TOTAL_L",
+    "TOTAL_M",
+    "TOTAL_H"
+  ],
+  "engineered_feature_note": "Fitur agregat tidak dimasukkan ke ranking distress karena merupakan penjumlahan fitur mentah; pengaruhnya dilaporkan terpisah.",
+  "top_distress_types": [
+    {
+      "rank": 1,
+      "distress_type": "GATOR_CRACK",
+      "mean_abs_shap": 5.704752621530485,
+      "share_of_total_contribution": 0.38550903094557537,
+      "direction": "negatif"
+    },
+    {
+      "rank": 2,
+      "distress_type": "POTHOLES",
+      "mean_abs_shap": 2.2469746578140417,
+      "share_of_total_contribution": 0.15184339801587454,
+      "direction": "negatif"
+    },
+    {
+      "rank": 3,
+      "distress_type": "PATCHING",
+      "mean_abs_shap": 1.5512341082902203,
+      "share_of_total_contribution": 0.10482746536628082,
+      "direction": "positif"
+    },
+    {
+      "rank": 4,
+      "distress_type": "RAVELLING",
+      "mean_abs_shap": 1.531337547687297,
+      "share_of_total_contribution": 0.10348291910703827,
+      "direction": "positif"
+    },
+    {
+      "rank": 5,
+      "distress_type": "LT_CRACK",
+      "mean_abs_shap": 1.4510288110644627,
+      "share_of_total_contribution": 0.09805591021009047,
+      "direction": "positif"
+    },
+    {
+      "rank": 6,
+      "distress_type": "RUTTING",
+      "mean_abs_shap": 0.824058069777088,
+      "share_of_total_contribution": 0.05568722239132222,
+      "direction": "negatif"
+    },
+    {
+      "rank": 7,
+      "distress_type": "POLISH_AGG",
+      "mean_abs_shap": 0.48705722773525895,
+      "share_of_total_contribution": 0.032913777745700756,
+      "direction": "positif"
+    },
+    {
+      "rank": 8,
+      "distress_type": "EDGE_CRACK",
+      "mean_abs_shap": 0.41915095832292776,
+      "share_of_total_contribution": 0.028324888121026067,
+      "direction": "positif"
+    },
+    {
+      "rank": 9,
+      "distress_type": "LANE_SHOULDER",
+      "mean_abs_shap": 0.31400718759087953,
+      "share_of_total_contribution": 0.02121960663837325,
+      "direction": "positif"
+    },
+    {
+      "rank": 10,
+      "distress_type": "BLOCK_CRACK",
+      "mean_abs_shap": 0.09136637691564921,
+      "share_of_total_contribution": 0.00617424904505509,
+      "direction": "positif"
+    }
+  ],
+  "top_engineered_features": [
+    {
+      "rank": 1,
+      "feature": "TOTAL_DENSITY",
+      "mean_abs_shap": 9.685365693667167,
+      "share_of_all_features": 0.2848995107317308,
+      "direction": "negatif"
+    },
+    {
+      "rank": 2,
+      "feature": "TOTAL_H",
+      "mean_abs_shap": 5.44728472853909,
+      "share_of_all_features": 0.16023439930533065,
+      "direction": "negatif"
+    },
+    {
+      "rank": 3,
+      "feature": "TOTAL_M",
+      "mean_abs_shap": 3.654634507419933,
+      "share_of_all_features": 0.1075027640668267,
+      "direction": "negatif"
+    },
+    {
+      "rank": 4,
+      "feature": "TOTAL_L",
+      "mean_abs_shap": 0.4104670202710362,
+      "share_of_all_features": 0.012074077215607125,
+      "direction": "positif"
+    }
+  ],
+  "paths": {
+    "values": "outputs/pci-ml-26_n100_t0.2_s0.01_p0/shap/pci-ml-26_ann_shap_values.csv",
+    "type_ranking": "outputs/pci-ml-26_n100_t0.2_s0.01_p0/shap/pci-ml-26_ann_shap_distress_type_ranking.csv",
+    "meta": "outputs/pci-ml-26_n100_t0.2_s0.01_p0/shap/pci-ml-26_ann_shap_meta.json",
+    "type_plot": "outputs/pci-ml-26_n100_t0.2_s0.01_p0/figures/06_shap_distress_type_importance_ann.png",
+    "engineered_ranking": "outputs/pci-ml-26_n100_t0.2_s0.01_p0/shap/pci-ml-26_ann_shap_engineered_ranking.csv"
+  },
+  "created_at": "2026-12-03 | 19:47:50"
+}

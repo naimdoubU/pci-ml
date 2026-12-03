@@ -7,7 +7,7 @@
     "pci_min": 0
   },
   "seed": 39,
-  "gap": 11.626596873919194,
+  "gap": 12.456964766240326,
   "features": [
     "GATOR_CRACK_L",
     "GATOR_CRACK_M",
@@ -71,5 +71,5 @@
   ],
   "n_train": 939,
   "n_test": 238,
-  "created_at": "2026-11-27 | 09:59:01"
+  "created_at": "2026-12-03 | 19:17:12"
 }
