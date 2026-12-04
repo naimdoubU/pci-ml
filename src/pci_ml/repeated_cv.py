@@ -15,8 +15,7 @@ import shutil
 import sys
 import time
 import traceback
-from dataclasses import dataclass, field
-from datetime import datetime, timedelta
+from datetime import datetime
 from pathlib import Path
 
 import numpy as np
@@ -151,28 +150,6 @@ def setup_logging(tag, level="INFO"):
     return path
 
 
-@dataclass
-class Budget:
-    hours: float | None = None
-    start: float = field(default_factory=time.monotonic)
-
-    def elapsed(self):
-        return time.monotonic() - self.start
-
-    def exhausted(self):
-        return self.hours is not None and self.elapsed() >= self.hours * 3600
-
-    def remaining(self):
-        if self.hours is None:
-            return None
-        return max(0.0, self.hours * 3600 - self.elapsed())
-
-    def as_text(self):
-        if self.hours is None:
-            return "tanpa batas"
-        return f"{self.hours:.2f} jam"
-
-
 def split_params_from_args(args):
     return {
         "n_seed": int(args.n_seed),
@@ -246,7 +223,7 @@ def resolve_model_info(args, params, train_features, train_pci, train_roads, rep
             best_mae = eval_data.get("best_mae")
         else:
             tuned_path = repeated_cv_model_dir(model, args.dataset, params, args.smoke) / "tuned_params.json"
-            if tuned_path.exists() and not args.fresh:
+            if tuned_path.exists():
                 tuned = read_json(tuned_path)
                 log.info("%s: memakai hasil tuning tersimpan", model)
             else:
@@ -335,9 +312,6 @@ def build_config(args, params, features, train_df, test_df, info):
 
 def prepare_out_dir(args, params):
     out_dir = repeated_cv_root(args.dataset, params, args.smoke)
-    if args.fresh and out_dir.exists():
-        log.info("--fresh: menghapus %s", out_dir.relative_to(ROOT_DIR).as_posix())
-        shutil.rmtree(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     return out_dir
 
@@ -349,8 +323,7 @@ def check_or_write_config(args, params, out_dir, config):
         if existing.get("config_hash") != config["config_hash"]:
             raise RuntimeError(
                 "Config repeated CV berubah (config_hash berbeda). "
-                "Gunakan --fresh jika memang ingin memulai ulang, "
-                "atau kembalikan parameter/models/repeats seperti sebelumnya."
+                "Hapus folder output secara manual atau kembalikan parameter/models/repeats."
             )
         log.info("Config cocok: %s", config["config_hash"])
     else:
@@ -358,40 +331,8 @@ def check_or_write_config(args, params, out_dir, config):
         log.info("Config ditulis: %s", path.relative_to(ROOT_DIR).as_posix())
 
 
-def fold_key(model, repeat, fold):
-    return f"{model}/repeat_{repeat:02d}/fold_{fold:02d}"
-
-
 def total_folds(args):
     return len(args.models) * args.repeats * args.folds
-
-
-def scan_completed(args, params, config_hash):
-    completed = set()
-    for model in args.models:
-        for repeat in range(1, args.repeats + 1):
-            for fold in range(1, args.folds + 1):
-                path = repeated_cv_fold_result_path(
-                    model, repeat, fold, args.dataset, params, args.smoke)
-                if not path.exists():
-                    continue
-                try:
-                    payload = read_json(path)
-                except Exception:
-                    continue
-                if payload.get("config_hash") == config_hash:
-                    completed.add(fold_key(model, repeat, fold))
-    return completed
-
-
-def next_incomplete(args, completed):
-    for model in args.models:
-        for repeat in range(1, args.repeats + 1):
-            for fold in range(1, args.folds + 1):
-                key = fold_key(model, repeat, fold)
-                if key not in completed:
-                    return key
-    return None
 
 
 def write_state(args, params, config_hash, **kwargs):
@@ -402,35 +343,6 @@ def write_state(args, params, config_hash, **kwargs):
     existing["updated_at"] = now_str()
     write_json_atomic(path, existing)
     return existing
-
-
-def eta_text(elapsed, done, total):
-    if done <= 0:
-        return "?"
-    remaining = elapsed / done * max(0, total - done)
-    return str(timedelta(seconds=int(remaining)))
-
-
-def mark_state_unless_complete(args, params, status, stop_reason):
-    """Tandai state hanya jika run sebelumnya belum selesai.
-
-    Error argumen (misalnya config hash berbeda) tidak boleh mengubah status
-    run yang sudah complete menjadi failed.
-    """
-    state_path = repeated_cv_state_path(args.dataset, params, args.smoke)
-    config_path = repeated_cv_config_path(args.dataset, params, args.smoke)
-    if not state_path.exists() or not config_path.exists():
-        return
-
-    existing = read_json(state_path)
-    if existing.get("status") == "complete":
-        log.warning("State sebelumnya sudah complete; status tidak diubah.")
-        return
-
-    write_state(
-        args, params, read_json(config_path)["config_hash"],
-        status=status, stop_reason=stop_reason,
-    )
 
 
 def _fit_predict(model, params, x_train, y_train, x_valid, groups, model_seed, threads):
@@ -715,7 +627,7 @@ def write_top_summary(args, params, config_hash, out_dir):
     return payload
 
 
-def run_cv(args, params, budget):
+def run_cv(args, params):
     train, test, features, meta = load_split(args, params)
     train_df, test_df = train, test
     train_pci = train_df[PCI].to_numpy(dtype=float)
@@ -738,8 +650,7 @@ def run_cv(args, params, budget):
     config = build_config(args, params, features, train_df, test_df, info)
     check_or_write_config(args, params, out_dir, config)
 
-    # Tulis audit fold setelah config cocok, agar percobaan dengan argumen
-    # berbeda tidak menimpa audit run yang sudah ada.
+    # Tulis audit fold setelah config cocok
     folds_df.to_csv(repeated_cv_folds_path(args.dataset, params, args.smoke), index=False)
 
     for repeat in repeats:
@@ -750,20 +661,16 @@ def run_cv(args, params, budget):
                 len(fold["valid_roads"]), fold["bin_counts"],
             )
 
-    completed = (
-        scan_completed(args, params, config["config_hash"])
-        if args.resume else set()
-    )
-    total = total_folds(args)
     started_at = now_str()
     state = write_state(
         args, params, config["config_hash"],
         status="running", mode="cv", started_at=started_at,
-        time_budget_hours=args.time_budget_hours,
-        completed_folds=len(completed), total_folds=total,
-        completed_by_model=_completed_by_model(args, completed),
+        completed_folds=0, total_folds=total_folds(args),
+        completed_by_model={model: 0 for model in args.models},
         stop_reason=None,
     )
+
+    total_folds_all = total_folds(args)
 
     for model in args.models:
         model_out = repeated_cv_model_dir(model, args.dataset, params, args.smoke)
@@ -771,28 +678,17 @@ def run_cv(args, params, budget):
         repeated_cv_model_folds_path(model, args.dataset, params, args.smoke).write_text(
             folds_df.to_csv(index=False), encoding="utf-8")
 
+        # Kumpulkan prediksi per repeat di memori, tulis OOF CSV di akhir repeat
+        repeat_rows = []
+        oof_vectors = []
+        fold_vectors = []
+        bin_rows = []
+        road_rows = []
+
         for repeat in range(1, args.repeats + 1):
+            fold_frames = []
+
             for fold in range(1, args.folds + 1):
-                key = fold_key(model, repeat, fold)
-                if key in completed:
-                    continue
-
-                if budget.exhausted():
-                    state = write_state(
-                        args, params, config["config_hash"],
-                        status="paused", mode="cv", stop_reason="time_budget",
-                        completed_folds=len(completed), total_folds=total,
-                        completed_by_model=_completed_by_model(args, completed),
-                        last_fold=state.get("last_fold"),
-                        next_fold=key,
-                        elapsed_seconds=round(budget.elapsed(), 1),
-                    )
-                    log.warning(
-                        "Time budget habis. Berhenti dengan rapi sebelum %s. "
-                        "Lanjutkan dengan --resume.", key)
-                    write_top_summary(args, params, config["config_hash"], out_dir)
-                    return False
-
                 fold_data = repeats[repeat - 1]["folds"][fold - 1]
                 train_idx = np.asarray(fold_data["train_idx"])
                 valid_idx = np.asarray(fold_data["valid_idx"])
@@ -813,75 +709,154 @@ def run_cv(args, params, budget):
                     model_seed,
                     args.threads,
                 )
-                payload = save_fold_artifacts(
-                    args, params, config["config_hash"], model,
-                    repeat, fold, fold_data,
-                    train_roads, train_pci[valid_idx], predicted,
-                    fit_seconds, model_seed,
-                )
                 del estimator
 
-                completed.add(key)
-                done = len(completed)
-                state = write_state(
-                    args, params, config["config_hash"],
-                    status="running", mode="cv",
-                    completed_folds=done, total_folds=total,
-                    completed_by_model=_completed_by_model(args, completed),
-                    last_fold=key, next_fold=next_incomplete(args, completed),
-                    elapsed_seconds=round(budget.elapsed(), 1),
-                    eta=eta_text(budget.elapsed(), done, total),
-                )
+                # Simpan prediksi fold ke frame untuk OOF
+                fold_frame = pd.DataFrame({
+                    "row_index": valid_idx,
+                    "road_id": train_roads[valid_idx],
+                    "actual": train_pci[valid_idx],
+                    "predicted": predicted,
+                    "residual": train_pci[valid_idx] - predicted,
+                    "repeat": repeat,
+                    "fold": fold,
+                })
+                fold_frames.append(fold_frame)
+
+                # Log progress
+                metrics_fold = score_prediction(train_pci[valid_idx], predicted)
                 log.info(
-                    "%s repeat %02d/%02d fold %02d/%02d | MAE %.3f | %.1fs | "
-                    "progress %d/%d | ETA %s",
+                    "%s repeat %02d/%02d fold %02d/%02d | MAE %.3f | %.1fs",
                     model, repeat, args.repeats, fold, args.folds,
-                    payload["metrics"]["mae"], fit_seconds,
-                    done, total, eta_text(budget.elapsed(), done, total),
+                    metrics_fold["mae"], fit_seconds,
                 )
 
-        summary = assemble_model(
+            # Gabungkan fold frames untuk repeat ini -> OOF
+            oof = pd.concat(fold_frames, ignore_index=True)
+            oof = oof.sort_values("row_index").reset_index(drop=True)
+            if len(oof) != len(train_pci):
+                raise RuntimeError(
+                    f"OOF {model} repeat {repeat} berjumlah {len(oof)}, "
+                    f"seharusnya {len(train_pci)}"
+                )
+
+            # Tulis OOF CSV
+            oof_path = repeated_cv_oof_path(model, repeat, args.dataset, params, args.smoke)
+            oof.to_csv(oof_path, index=False)
+
+            # Metrik repeat
+            predicted = oof["predicted"].to_numpy(dtype=float)
+            metrics = score_prediction(train_pci, predicted)
+            repeat_rows.append({
+                "repeat": int(repeat),
+                **{key: float(value) for key, value in metrics.items()},
+            })
+            oof_vectors.append(predicted)
+            fold_vectors.append(oof["fold"].to_numpy(dtype=int))
+
+            # Per-bin & per-road metrics untuk repeat ini
+            for label, values in per_bin_metrics(train_pci, predicted).items():
+                bin_rows.append({"repeat": repeat, "bin": label, **values})
+            for road, values in per_road_metrics(train_pci, predicted, train_roads).items():
+                road_rows.append({"repeat": repeat, "road": road, **values})
+
+        # Ringkasan model
+        summary = assemble_model_summary(
             args, params, config["config_hash"], model, info[model],
             train_pci, train_roads, out_dir,
+            repeat_rows, oof_vectors, fold_vectors, bin_rows, road_rows,
         )
-
-        if summary["status"] != "complete" and budget.exhausted():
-            state = write_state(
-                args, params, config["config_hash"],
-                status="paused", mode="cv", stop_reason="time_budget",
-                completed_folds=len(completed), total_folds=total,
-                completed_by_model=_completed_by_model(args, completed),
-                last_fold=state.get("last_fold"),
-                next_fold=next_incomplete(args, completed),
-                elapsed_seconds=round(budget.elapsed(), 1),
-            )
-            log.warning("Time budget habis setelah %s. Lanjutkan dengan --resume.", model)
-            write_top_summary(args, params, config["config_hash"], out_dir)
-            return False
 
     top = write_top_summary(args, params, config["config_hash"], out_dir)
     state = write_state(
         args, params, config["config_hash"],
         status="complete" if top["status"] == "complete" else "partial",
         mode="cv", stop_reason=None,
-        completed_folds=len(completed), total_folds=total,
-        completed_by_model=_completed_by_model(args, completed),
-        last_fold=state.get("last_fold"), next_fold=None,
-        elapsed_seconds=round(budget.elapsed(), 1),
+        completed_folds=total_folds_all, total_folds=total_folds_all,
+        completed_by_model={model: args.repeats * args.folds for model in args.models},
+        last_fold=None, next_fold=None,
+        elapsed_seconds=0.0,  # legacy field, not tracked per fold anymore
     )
     return top["status"] == "complete"
 
 
-def _completed_by_model(args, completed):
-    result = {model: 0 for model in args.models}
-    for key in completed:
-        model = key.split("/")[0]
-        if model in result:
-            result[model] += 1
-    return result
+def assemble_model_summary(args, params, config_hash, model, info, train_pci, train_roads, out_dir,
+                           repeat_rows, oof_vectors, fold_vectors, bin_rows, road_rows):
+    model_out = repeated_cv_model_dir(model, args.dataset, params, args.smoke)
+    model_out.mkdir(parents=True, exist_ok=True)
+
+    repeats_df = pd.DataFrame(repeat_rows)
+    if not repeats_df.empty:
+        repeats_df.to_csv(
+            repeated_cv_repeats_path(model, args.dataset, params, args.smoke), index=False
+        )
+
+    aggregate = aggregate_repeat_metrics(repeats_df)
+
+    existing_path = repeated_cv_model_summary_path(model, args.dataset, params, args.smoke)
+    existing = read_json(existing_path) if existing_path.exists() else {}
+    status = "complete" if len(repeats_df) == args.repeats else "partial"
+
+    summary = {
+        "format_version": 1,
+        "model": model,
+        "name": MODEL_NAMES[model],
+        "status": status,
+        "protocol": {
+            "folds": int(args.folds),
+            "repeats": int(args.repeats),
+            "seed": int(args.seed),
+            "bin_edges": args.bin_edges,
+        },
+        "params": info["best_params"],
+        "search_space": info["search_space"],
+        "tuning_best_mae": info.get("best_mae"),
+        "aggregate": aggregate,
+        "wins": int(aggregate.get("wins", 0)) if aggregate else 0,
+        "repeats": repeat_rows,
+        "per_bin": summarize_group_rows(bin_rows, "bin"),
+        "per_road": summarize_group_rows(road_rows, "road"),
+        "test": existing.get("test"),
+        "artifacts": {
+            "folds": repeated_cv_model_folds_path(
+                model, args.dataset, params, args.smoke).relative_to(ROOT_DIR).as_posix(),
+            "repeats": repeated_cv_repeats_path(
+                model, args.dataset, params, args.smoke).relative_to(ROOT_DIR).as_posix(),
+            "summary": existing_path.relative_to(ROOT_DIR).as_posix(),
+        },
+        "updated_at": now_str(),
+    }
+
+    if status == "complete":
+        figure_name = FIGURE_NAMES[model]
+        if args.smoke:
+            figure_name = f"smoke_{figure_name}"
+        figure = figure_path(figure_name, args.dataset, params)
+        plot_repeated_cv(
+            train_pci,
+            oof_vectors,
+            fold_vectors,
+            repeat_rows,
+            model_name=MODEL_NAMES[model],
+            save_path=figure,
+        )
+        summary["artifacts"]["figure"] = figure.relative_to(ROOT_DIR).as_posix()
+
+    write_json_atomic(existing_path, summary)
+    log.info(
+        "%s: %d/%d repeat selesai | status %s",
+        model, len(repeats_df), args.repeats, status,
+    )
+    if aggregate:
+        log.info(
+            "%s: mean MAE %.3f ± %.3f | RMSE %.3f | R2 %.3f",
+            model, aggregate["mae_mean"], aggregate["mae_sd"],
+            aggregate["rmse_mean"], aggregate["r2_mean"],
+        )
+    return summary
 
 
-def run_final(args, params, budget):
+def run_final(args, params):
     train, test, features, meta = load_split(args, params)
     train_df, test_df = train, test
     train_features = train_df[features].to_numpy(dtype=float)
@@ -912,51 +887,35 @@ def run_final(args, params, budget):
         if summaries[model].get("status") != "complete":
             raise RuntimeError(
                 f"Repeated CV {model} belum selesai "
-                f"({summaries[model].get('status')}). Jalankan --stage cv --resume."
+                f"({summaries[model].get('status')}). Jalankan --stage cv."
             )
 
-    # Jika semua model sudah punya model final + prediksi test + metrik test,
-    # jangan sentuh state agar catatan run sebelumnya (elapsed, budget) tetap utuh.
     pending = [
         model for model in args.models
         if not (
-            args.resume
-            and summaries[model].get("test")
+            summaries[model].get("test")
             and model_path(model, args.dataset, params).exists()
             and test_predictions_path(model, args.dataset, params).exists()
         )
     ]
     if not pending:
-        log.info("Semua model final sudah lengkap; state tidak diubah.")
+        log.info("Semua model final sudah lengkap.")
         write_top_summary(args, params, config_hash, out_dir)
         return True
 
     state = write_state(
         args, params, config_hash,
         status="running", mode="final", stop_reason=None,
-        time_budget_hours=args.time_budget_hours,
     )
 
     for model in args.models:
         summary = summaries[model]
         final_model = model_path(model, args.dataset, params)
 
-        if (args.resume and summary.get("test") and final_model.exists()
+        if (summary.get("test") and final_model.exists()
                 and test_predictions_path(model, args.dataset, params).exists()):
             log.info("%s: final model dan test metrics sudah ada; dilewati", model)
             continue
-
-        if budget.exhausted():
-            write_state(
-                args, params, config_hash,
-                status="paused", mode="final", stop_reason="time_budget",
-                next_stage_model=model,
-                elapsed_seconds=round(budget.elapsed(), 1),
-            )
-            log.warning(
-                "Time budget habis sebelum final fit %s. Lanjutkan dengan "
-                "--stage final --resume.", model)
-            return False
 
         log.info("%s: final fit pada seluruh train", model)
         estimator, _, fit_seconds = _fit_predict(
@@ -1005,7 +964,6 @@ def run_final(args, params, budget):
         args, params, config_hash,
         status="complete" if top.get("status") == "complete" else "partial",
         mode="final", stop_reason=None,
-        elapsed_seconds=round(budget.elapsed(), 1),
     )
     return True
 
@@ -1026,11 +984,8 @@ def parse_args(argv=None):
     parser.add_argument("--stage", choices=["split", "cv", "final", "all"], default="all")
     parser.add_argument("--mode", choices=["reuse", "tune-stratified"], default="reuse")
     parser.add_argument("--tune-iter", type=int, default=20)
-    parser.add_argument("--resume", action=argparse.BooleanOptionalAction, default=True)
-    parser.add_argument("--fresh", action="store_true")
     parser.add_argument("--smoke", action="store_true")
-    parser.add_argument("--time-budget-hours", type=float, default=None)
-    parser.add_argument("--log-level", default="INFO")
+    parser.add_argument("--log-level", default="WARNING")
     return parser.parse_args(argv)
 
 
@@ -1058,12 +1013,10 @@ def main(argv=None):
         except RuntimeError:
             pass
 
-        budget = Budget(args.time_budget_hours)
         log.info(
-            "Mulai | stage=%s | models=%s | folds=%d | repeats=%d | "
-            "threads=%d | budget=%s",
+            "Mulai | stage=%s | models=%s | folds=%d | repeats=%d | threads=%d",
             args.stage, ",".join(args.models), args.folds, args.repeats,
-            args.threads, budget.as_text(),
+            args.threads,
         )
 
         if args.stage == "split":
@@ -1072,32 +1025,22 @@ def main(argv=None):
             return 0
 
         if args.stage == "final":
-            ok = run_final(args, params, budget)
+            ok = run_final(args, params)
             log.info("Stage final selesai=%s", ok)
             return 0
 
         ensure_split(args, params)
-        ok = run_cv(args, params, budget)
+        ok = run_cv(args, params)
         if args.stage == "all" and ok:
-            ok = run_final(args, params, budget)
+            ok = run_final(args, params)
         log.info("Pipeline selesai=%s", ok)
         return 0
 
     except KeyboardInterrupt:
-        log.warning("Interrupted oleh pengguna. State disimpan.")
-        try:
-            mark_state_unless_complete(
-                args, params, status="paused", stop_reason="interrupted")
-        except Exception:
-            pass
+        log.warning("Interrupted oleh pengguna.")
         return 130
     except Exception:
         log.error("Pipeline gagal:\n%s", traceback.format_exc())
-        try:
-            mark_state_unless_complete(
-                args, params, status="failed", stop_reason="error")
-        except Exception:
-            pass
         raise
 
 
