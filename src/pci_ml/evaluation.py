@@ -160,7 +160,7 @@ def save_test_predictions(model, filename, params, predictions, actual, road_inf
 
 # Muat input evaluasi. hidden_layers ANN kembali menjadi list setelah JSON,
 # jadi dikembalikan ke tuple agar laporan hyperparameter sama seperti saat tuning.
-def load_eval(model, filename, params):
+def load_eval(model, filename, params, warn_stale=True):
     path = eval_path(model, filename, params)
     if not path.exists():
         raise FileNotFoundError(
@@ -176,10 +176,105 @@ def load_eval(model, filename, params):
         payload["best_params"]["hidden_layers"] = tuple(hidden_layers)
 
     model_file = model_path(model, filename, params)
-    if model_file.exists() and path.stat().st_mtime < model_file.stat().st_mtime:
+    if (warn_stale and model_file.exists()
+            and path.stat().st_mtime < model_file.stat().st_mtime):
         print(
             f"PERINGATAN: {path.name} lebih lama dari {model_file.name}; "
             "jalankan ulang sel tuning agar input evaluasi sesuai model."
         )
 
     return payload
+
+# ---------------------------------------------------------------------------
+# Artefak repeated stratified group CV
+# ---------------------------------------------------------------------------
+
+def repeated_cv_root(filename, params, smoke=False):
+    """Folder utama artefak repeated CV untuk satu split."""
+    name = "repeated_cv_smoke" if smoke else "repeated_cv"
+    return model_dir(filename, params) / name
+
+
+def repeated_cv_config_path(filename, params, smoke=False):
+    return repeated_cv_root(filename, params, smoke) / "config.json"
+
+
+def repeated_cv_state_path(filename, params, smoke=False):
+    return repeated_cv_root(filename, params, smoke) / "state.json"
+
+
+def repeated_cv_summary_path(filename, params, smoke=False):
+    return repeated_cv_root(filename, params, smoke) / "summary.json"
+
+
+def repeated_cv_folds_path(filename, params, smoke=False):
+    return repeated_cv_root(filename, params, smoke) / "folds.csv"
+
+
+def repeated_cv_model_dir(model, filename, params, smoke=False):
+    return repeated_cv_root(filename, params, smoke) / model
+
+
+def repeated_cv_model_folds_path(model, filename, params, smoke=False):
+    return repeated_cv_model_dir(model, filename, params, smoke) / "folds.csv"
+
+
+def repeated_cv_model_summary_path(model, filename, params, smoke=False):
+    return repeated_cv_model_dir(model, filename, params, smoke) / "summary.json"
+
+
+def repeated_cv_repeats_path(model, filename, params, smoke=False):
+    return repeated_cv_model_dir(model, filename, params, smoke) / "repeats.csv"
+
+
+def repeated_cv_oof_path(model, repeat, filename, params, smoke=False):
+    return repeated_cv_model_dir(model, filename, params, smoke) / f"oof_repeat_{repeat:02d}.csv"
+
+
+def repeated_cv_folds_dir(model, filename, params, smoke=False):
+    return repeated_cv_model_dir(model, filename, params, smoke) / "folds"
+
+
+def repeated_cv_fold_result_path(model, repeat, fold, filename, params, smoke=False):
+    return repeated_cv_folds_dir(model, filename, params, smoke) / f"repeat_{repeat:02d}_fold_{fold:02d}.json"
+
+
+def repeated_cv_fold_predictions_path(model, repeat, fold, filename, params, smoke=False):
+    return repeated_cv_folds_dir(model, filename, params, smoke) / f"repeat_{repeat:02d}_fold_{fold:02d}.csv"
+
+
+def write_json_atomic(path, payload):
+    """Tulis JSON lewat file sementara agar tidak korup saat proses mati."""
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(path.suffix + ".tmp")
+    with open(tmp, "w", encoding="utf-8") as handle:
+        json.dump(payload, handle, indent=2, ensure_ascii=False)
+    tmp.replace(path)
+
+
+def read_json(path):
+    with open(path, encoding="utf-8") as handle:
+        return json.load(handle)
+
+
+def _missing_artifact_message(path):
+    return (
+        f"Artefak repeated CV tidak ditemukan: {path.relative_to(ROOT_DIR).as_posix()}. "
+        "Jalankan pipeline terlebih dahulu: "
+        ".venv\\Scripts\\python.exe -m pci_ml.repeated_cv --stage cv --resume"
+    )
+
+
+def load_repeated_cv_summary(filename, params, smoke=False):
+    path = repeated_cv_summary_path(filename, params, smoke)
+    if not path.exists():
+        raise FileNotFoundError(_missing_artifact_message(path))
+    return read_json(path)
+
+
+def load_repeated_cv_model_summary(model, filename, params, smoke=False):
+    path = repeated_cv_model_summary_path(model, filename, params, smoke)
+    if not path.exists():
+        raise FileNotFoundError(_missing_artifact_message(path))
+    return read_json(path)

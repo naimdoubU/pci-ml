@@ -1,0 +1,20 @@
+{
+  "status": "complete",
+  "mode": "final",
+  "started_at": "2026-12-04 | 10:29:57",
+  "time_budget_hours": 2.0,
+  "completed_folds": 150,
+  "total_folds": 150,
+  "completed_by_model": {
+    "rf": 50,
+    "xgb": 50,
+    "ann": 50
+  },
+  "stop_reason": null,
+  "config_hash": "167c0218d25e83ab",
+  "updated_at": "2026-12-04 | 10:36:58",
+  "last_fold": "ann/repeat_10/fold_05",
+  "next_fold": null,
+  "elapsed_seconds": 428.0,
+  "eta": "0:00:00"
+}

@@ -151,3 +151,85 @@ def plot_cv_oof(actual, predicted, folds, model_name='Random Forest', save_path=
     fig.savefig(save_path, dpi=150, bbox_inches='tight')
 
   plt.show()
+
+
+# Plot repeated stratified group CV: MAE per repeat + scatter OOF repeat median
+def plot_repeated_cv(actual, oof_by_repeat, fold_ids_by_repeat, repeats,
+                     model_name='Random Forest', save_path=None):
+  actual = np.asarray(actual, dtype=float)
+  repeats = pd.DataFrame(repeats).sort_values('repeat').reset_index(drop=True)
+  if repeats.empty:
+    raise ValueError('Tidak ada repeat untuk diplot')
+
+  ordered = repeats.sort_values('mae').reset_index(drop=True)
+  median_repeat = int(ordered.iloc[len(ordered) // 2]['repeat'])
+  oof = np.asarray(oof_by_repeat[median_repeat - 1], dtype=float)
+  fold_ids = np.asarray(fold_ids_by_repeat[median_repeat - 1])
+
+  fold_order = [f'Fold {i}' for i in sorted(np.unique(fold_ids))]
+  n_folds = len(fold_order)
+  mean_mae = float(repeats['mae'].mean())
+
+  sns.set_theme(style='whitegrid')
+  palette = sns.color_palette('deep', n_colors=max(3, n_folds))
+  fig, (ax_repeat, ax_oof) = plt.subplots(1, 2, figsize=(16, 6.5))
+
+  # Panel kiri: MAE tiap repeat
+  x_repeat = np.arange(len(repeats))
+  bars = ax_repeat.bar(
+      x_repeat, repeats['mae'],
+      color='#6ca6cd', edgecolor='white', linewidth=0.6)
+  ax_repeat.bar_label(bars, labels=[f'{v:.2f}' for v in repeats['mae']],
+                      padding=2, fontsize=8)
+  ax_repeat.set_xticks(x_repeat, repeats['repeat'].astype(int).astype(str))
+  ax_repeat.axhline(mean_mae, color='#3b7ea1', linestyle='--', linewidth=1.5,
+                    label=f'Mean MAE = {mean_mae:.2f}')
+  ax_repeat.set(xlabel='Repeat', ylabel='MAE',
+                title=f'MAE per Repeat (n={len(repeats)})')
+  ax_repeat.set_ylim(0, max(repeats['mae'].max() * 1.18, 1.0))
+  ax_repeat.legend(loc='upper right')
+
+  # Panel kanan: OOF pada repeat dengan MAE median
+  scatter = pd.DataFrame({
+      'actual': actual,
+      'predicted': oof,
+      'fold': [f'Fold {i}' for i in fold_ids],
+  })
+  sns.scatterplot(data=scatter, x='actual', y='predicted', hue='fold',
+                  hue_order=fold_order, palette=palette, s=40, alpha=0.8,
+                  edgecolor='white', linewidth=0.3, ax=ax_oof)
+
+  high = max(actual.max(), oof.max()) * 1.05
+  ax_oof.plot([0, high], [0, high], color='black', linestyle='--',
+              linewidth=1.2, label='Ideal (y = ŷ)')
+
+  row = repeats.loc[repeats['repeat'] == median_repeat].iloc[0]
+  metric_text = (f'Repeat median: {median_repeat}\n'
+                 f'MAE: {row["mae"]:.3f}\n'
+                 f'RMSE: {row["rmse"]:.3f}\n'
+                 f'R²: {row["r2"]:.3f}')
+  ax_oof.text(0.03, 0.97, metric_text, transform=ax_oof.transAxes,
+              ha='left', va='top',
+              bbox=dict(boxstyle='round,pad=0.4', facecolor='#f2f2f2',
+                        edgecolor='#cccccc', alpha=0.95))
+
+  ax_oof.set(xlim=(0, high), ylim=(0, high),
+             xlabel='Nilai Aktual (y)', ylabel='Nilai Prediksi OOF (ŷ)',
+             title=f'Prediksi OOF — Repeat {median_repeat}')
+  ax_oof.set_aspect('equal', adjustable='box')
+  ax_oof.set_anchor('W')
+  ax_oof.legend(loc='lower right', title=None)
+
+  fig.suptitle(
+      f'{model_name} — Repeated Stratified Group CV '
+      f'({len(repeats)} repeat × {n_folds} fold)',
+      fontsize=16)
+  fig.tight_layout(rect=(0, 0, 1, 0.95))
+  fig.subplots_adjust(wspace=0.09)
+
+  if save_path is not None:
+    save_path = Path(save_path)
+    save_path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(save_path, dpi=150, bbox_inches='tight')
+
+  plt.close(fig)

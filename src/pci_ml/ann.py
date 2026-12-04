@@ -140,15 +140,17 @@ def fit_ann(model, params, features, target, seed, epochs, patience,
     return model
 
 # Hyperparameter tuning ann
-def best_ann_candidate(candidates, features, target, seed, cv, epochs=200, patience=15):
+def best_ann_candidate(candidates, features, target, seed, cv, epochs=200, patience=15, groups=None):
     features = np.asarray(features)
     target = np.asarray(target)
+    groups = None if groups is None else np.asarray(groups)
     best_mae, best_params, best_oof = float("inf"), None, None
 
     for params in candidates:
         oof = np.zeros(len(target), dtype="float32")
 
         for train_idx, valid_idx in cv:
+            fold_groups = None if groups is None else groups[train_idx]
             model = train_ann(
                 params,
                 features[train_idx],
@@ -156,6 +158,7 @@ def best_ann_candidate(candidates, features, target, seed, cv, epochs=200, patie
                 seed,
                 epochs=epochs,
                 patience=patience,
+                groups=fold_groups,
             )
             oof[valid_idx] = predict_ann(model, features[valid_idx])
 
@@ -168,16 +171,38 @@ def best_ann_candidate(candidates, features, target, seed, cv, epochs=200, patie
 
     return best_mae, best_params, best_oof
 
-def train_ann(params, features, target, seed, epochs=200, patience=15, validation_split=0.1):
+def train_ann(params, features, target, seed, epochs=200, patience=15, validation_split=0.1, groups=None):
     features = np.asarray(features, dtype="float32")
     target = np.asarray(target, dtype="float32")
 
-    # Acak indeks agar validation set tidak bias oleh urutan data/road,
-    # lalu sisihkan sebagian data khusus untuk early stopping
-    rng = np.random.default_rng(seed)
-    order = rng.permutation(len(features))
-    n_valid = max(1, int(round(len(features) * validation_split)))
-    valid_idx, train_idx = order[:n_valid], order[n_valid:]
+    # Early stopping memakai validation set terpisah. Jika groups diberikan,
+    # validation dipilih pada level jalan agar tidak ada jalan yang bocor.
+    validation_mode = "row"
+    if groups is not None:
+        groups = np.asarray(groups)
+        if len(groups) != len(features):
+            raise ValueError("Panjang groups harus sama dengan jumlah baris fitur")
+
+        unique_groups = np.unique(groups)
+        rng = np.random.default_rng(seed)
+        shuffled_groups = rng.permutation(unique_groups)
+        n_valid_groups = max(1, int(round(len(unique_groups) * validation_split)))
+        valid_groups = set(shuffled_groups[:n_valid_groups].tolist())
+        valid_mask = np.array([group in valid_groups for group in groups])
+
+        valid_idx = np.flatnonzero(valid_mask)
+        train_idx = np.flatnonzero(~valid_mask)
+        validation_mode = "group"
+
+        if len(train_idx) < 2 or len(valid_idx) < 1:
+            validation_mode = "row"
+            groups = None
+
+    if groups is None or validation_mode == "row":
+        rng = np.random.default_rng(seed)
+        order = rng.permutation(len(features))
+        n_valid = max(1, int(round(len(features) * validation_split)))
+        valid_idx, train_idx = order[:n_valid], order[n_valid:]
 
     model = build_ann_model(params, features[train_idx], target[train_idx], seed)
     model = fit_ann(
@@ -200,6 +225,7 @@ def train_ann(params, features, target, seed, epochs=200, patience=15, validatio
         "max_epochs": int(epochs),
         "patience": int(patience),
         "validation_split": float(validation_split),
+        "validation_mode": validation_mode,
         "epochs_run": int(getattr(model, "epochs_run", 0)),
         "best_epoch": int(getattr(model, "best_epoch", 0)),
     }

@@ -23,6 +23,13 @@ Thumbs.db
 # Secret files
 .env
 
+# Log pipeline repeated CV
+logs/
+
+# Artefak smoke test (bukan hasil final)
+models/*/repeated_cv_smoke/
+outputs/*/figures/smoke_*
+
 # Machine learning model files
 # models/
 # models/*.pkl
