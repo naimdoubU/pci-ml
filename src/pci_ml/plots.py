@@ -174,20 +174,31 @@ def plot_repeated_cv(actual, oof_by_repeat, fold_ids_by_repeat, repeats,
   palette = sns.color_palette('deep', n_colors=max(3, n_folds))
   fig, (ax_repeat, ax_oof) = plt.subplots(1, 2, figsize=(16, 6.5))
 
-  # Panel kiri: MAE tiap repeat
+  # Panel kiri: MAE tiap repeat, bar repeat median diberi warna lebih gelap
   x_repeat = np.arange(len(repeats))
+  base_color = '#6ca6cd'
+  median_color = '#1f4e79'
+  median_pos = int(np.flatnonzero(
+      repeats['repeat'].to_numpy() == median_repeat)[0])
+  bar_colors = [base_color] * len(repeats)
+  bar_colors[median_pos] = median_color
   bars = ax_repeat.bar(
       x_repeat, repeats['mae'],
-      color='#6ca6cd', edgecolor='white', linewidth=0.6)
+      color=bar_colors, edgecolor='white', linewidth=0.6)
   ax_repeat.bar_label(bars, labels=[f'{v:.2f}' for v in repeats['mae']],
                       padding=2, fontsize=8)
   ax_repeat.set_xticks(x_repeat, repeats['repeat'].astype(int).astype(str))
-  ax_repeat.axhline(mean_mae, color='#3b7ea1', linestyle='--', linewidth=1.5,
-                    label=f'Mean MAE = {mean_mae:.2f}')
+  mean_line = ax_repeat.axhline(
+      mean_mae, color='#3b7ea1', linestyle='--', linewidth=1.5,
+      label=f'Mean MAE = {mean_mae:.2f}')
+  median_handle = mpatches.Patch(
+      facecolor=median_color, edgecolor='white',
+      label=f'Median repeat (Repeat {median_repeat})')
   ax_repeat.set(xlabel='Repeat', ylabel='MAE',
                 title=f'MAE per Repeat (n={len(repeats)})')
   ax_repeat.set_ylim(0, max(repeats['mae'].max() * 1.18, 1.0))
-  ax_repeat.legend(loc='upper right')
+  ax_repeat.legend(handles=[mean_line, median_handle], loc='upper right',
+                   fontsize=9)
 
   # Panel kanan: OOF pada repeat dengan MAE median
   scatter = pd.DataFrame({
@@ -204,10 +215,10 @@ def plot_repeated_cv(actual, oof_by_repeat, fold_ids_by_repeat, repeats,
               linewidth=1.2, label='Ideal (y = ŷ)')
 
   row = repeats.loc[repeats['repeat'] == median_repeat].iloc[0]
-  metric_text = (f'Repeat median: {median_repeat}\n'
-                 f'MAE: {row["mae"]:.3f}\n'
-                 f'RMSE: {row["rmse"]:.3f}\n'
-                 f'R²: {row["r2"]:.3f}')
+  metric_text = (f'Repeat {median_repeat} (Median)\n'
+                 f'MAE  : {row["mae"]:.3f}\n'
+                 f'RMSE : {row["rmse"]:.3f}\n'
+                 f'R²   : {row["r2"]:.3f}')
   ax_oof.text(0.03, 0.97, metric_text, transform=ax_oof.transAxes,
               ha='left', va='top',
               bbox=dict(boxstyle='round,pad=0.4', facecolor='#f2f2f2',
@@ -215,7 +226,7 @@ def plot_repeated_cv(actual, oof_by_repeat, fold_ids_by_repeat, repeats,
 
   ax_oof.set(xlim=(0, high), ylim=(0, high),
              xlabel='Nilai Aktual (y)', ylabel='Nilai Prediksi OOF (ŷ)',
-             title=f'Prediksi OOF — Repeat {median_repeat}')
+             title=f'Prediksi OOF — Repeat {median_repeat} (Median)')
   ax_oof.set_aspect('equal', adjustable='box')
   ax_oof.set_anchor('W')
   ax_oof.legend(loc='lower right', title=None)

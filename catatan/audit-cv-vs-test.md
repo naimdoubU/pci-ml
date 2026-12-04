@@ -240,6 +240,8 @@ Jadi hampir dua pertiga keunggulan XGB di test berasal dari satu perilaku: **men
 
 Bukti tambahan dari SHAP: baseline "semua fitur distress = 0" menghasilkan prediksi PCI **95,30** untuk ANN, sedangkan XGB **99,94**. Bahkan pada input tanpa distress, ANN tidak sampai 100.
 
+> Artefak SHAP ANN dihapus saat cleanup 4 Desember 2026 (model terpilih protokol aktif adalah XGB). Angkanya tetap dapat diverifikasi dari riwayat git: `git checkout 5f3c74c -- outputs/pci-ml-26_n100_t0.2_s0.01_p0/shap/`.
+
 ### 4.3 Variansi test hanya 7 jalan dan selection noise
 
 Test terdiri dari 7 jalan. Satu jalan bisa menggeser MAE agregat cukup besar. Untuk mengukur ketidakpastian, error di-bootstrap pada level jalan (cluster bootstrap):
@@ -358,7 +360,7 @@ Ini adalah bukti paling langsung bahwa inversi CV→test disebabkan **interaksi 
 
 ### 6.2 SHAP mengikuti model yang dipilih CV
 
-SHAP dijalankan pada ANN karena ANN yang dipilih CV. Jika model final berubah ke XGB atau ensemble, SHAP harus dijalankan ulang pada model final. SHAP ANN juga memperlihatkan baseline 95,30, konsisten dengan masalah plateau.
+SHAP dijalankan pada ANN karena ANN yang dipilih CV. Jika model final berubah ke XGB atau ensemble, SHAP harus dijalankan ulang pada model final. SHAP ANN juga memperlihatkan baseline 95,30, konsisten dengan masalah plateau. Pada protokol aktif (repeated stratified group CV) pemenang adalah XGB, sehingga notebook hanya menghitung SHAP untuk XGB; artefak SHAP ANN sudah dibersihkan (lihat catatan di Bagian 4.2).
 
 ### 6.3 Dua varian dataset
 
@@ -438,6 +440,8 @@ Detail implementasi, kriteria selesai, dan protokol eksperimen ada di `catatan/r
 
 ## Lampiran: cara mereproduksi angka utama
 
+> **Catatan 4 Desember 2026.** Artefak protokol single-CV lama (termasuk `*_cv_predictions.csv` yang dipakai skrip di bawah) telah dibersihkan dari working tree. File-nya masih tersimpan di riwayat git pada commit `5f3c74c`, sehingga skrip di bawah mengambilnya langsung dari git. Angka dalam dokumen ini adalah hasil run single-CV lama; untuk angka protokol aktif (5-fold x 10-repeat) lihat `catatan/run-state-2026-12-04.md`.
+
 Simpan skrip berikut sebagai `audit_metrics.py` di root proyek, lalu jalankan dari PowerShell:
 
 ```powershell
@@ -445,15 +449,27 @@ Simpan skrip berikut sebagai `audit_metrics.py` di root proyek, lalu jalankan da
 ```
 
 ```python
+import io
+import subprocess
+
 import numpy as np
 import pandas as pd
 from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
 
 base = "models/pci-ml-26_n100_t0.2_s0.01_p0"
 pred = "outputs/pci-ml-26_n100_t0.2_s0.01_p0/predictions"
+legacy_commit = "5f3c74c"
+
+
+def legacy_oof(model):
+    """Ambil OOF single-CV lama dari riwayat git."""
+    path = f"{base}/pci-ml-26_{model}_cv_predictions.csv"
+    raw = subprocess.check_output(["git", "show", f"{legacy_commit}:{path}"])
+    return pd.read_csv(io.StringIO(raw.decode("utf-8")))
+
 
 for m in ["rf", "xgb", "ann"]:
-    oof = pd.read_csv(f"{base}/pci-ml-26_{m}_cv_predictions.csv")
+    oof = legacy_oof(m)
     test = pd.read_csv(f"{pred}/pci-ml-26_{m}_test_predictions.csv")
     for name, d in [("cv", oof), ("test", test)]:
         y, p = d.actual.values, d.predicted.values

@@ -50,10 +50,8 @@ from pci_ml.data import (
     to_density,
 )
 from pci_ml.evaluation import (
-    cv_predictions_path,
     eval_path,
     load_eval,
-    model_dir,
     model_path,
     read_json,
     repeated_cv_config_path,
@@ -883,45 +881,6 @@ def _completed_by_model(args, completed):
     return result
 
 
-def backup_legacy(args, params):
-    legacy = model_dir(args.dataset, params) / "legacy_single_cv"
-    legacy.mkdir(parents=True, exist_ok=True)
-    (legacy / "predictions").mkdir(exist_ok=True)
-
-    old_figures = {
-        "rf": "03_performa_oof_rf.png",
-        "xgb": "04_performa_oof_xgb.png",
-        "ann": "05_performa_oof_ann.png",
-    }
-    figure_legacy = figure_path("01_distribusi_jenis_kerusakan.png", args.dataset, params).parent / "legacy_single_cv"
-    figure_legacy.mkdir(parents=True, exist_ok=True)
-
-    backed_up = []
-    for model in args.models:
-        for src, dst in [
-            (model_path(model, args.dataset, params), legacy / model_path(model, args.dataset, params).name),
-            (cv_predictions_path(model, args.dataset, params), legacy / cv_predictions_path(model, args.dataset, params).name),
-            (test_predictions_path(model, args.dataset, params), legacy / "predictions" / test_predictions_path(model, args.dataset, params).name),
-            (figure_path(old_figures[model], args.dataset, params), figure_legacy / old_figures[model]),
-        ]:
-            if src.exists() and not dst.exists():
-                shutil.copy2(src, dst)
-                backed_up.append(src.name)
-
-    readme = legacy / "README.md"
-    if not readme.exists():
-        readme.write_text(
-            "# legacy_single_cv\n\n"
-            "Backup artefak sebelum pipeline repeated stratified group CV.\n"
-            "Isi folder ini adalah model, prediksi OOF, prediksi test, dan figur\n"
-            "dari protokol single GroupKFold lama. Jangan dipakai untuk pemilihan model baru.\n",
-            encoding="utf-8",
-        )
-
-    if backed_up:
-        log.info("Backup legacy: %d file", len(backed_up))
-
-
 def run_final(args, params, budget):
     train, test, features, meta = load_split(args, params)
     train_df, test_df = train, test
@@ -972,7 +931,6 @@ def run_final(args, params, budget):
         write_top_summary(args, params, config_hash, out_dir)
         return True
 
-    backup_legacy(args, params)
     state = write_state(
         args, params, config_hash,
         status="running", mode="final", stop_reason=None,

@@ -1,6 +1,8 @@
 # Penjelasan Pipeline Notebook `pci-ml-26.ipynb`
 
 > **Catatan protokol (4 Desember 2026).** Dokumen ini awalnya ditulis untuk protokol lama **single 5-fold `GroupKFold`**. Protokol aktif sekarang adalah **5-fold × 10-repeat stratified group CV** dengan pengelompokan per `ROAD_ID`, dan notebook membaca artefak pipeline, bukan menuning ulang. Untuk alur terbaru dari nol artefak sampai SHAP, lihat **`catatan/pipeline-end-to-end.md`**. Bagian stage 3–6 di bawah dipertahankan sebagai catatan sejarah keputusan.
+>
+> **Catatan artefak (4 Desember 2026).** Artefak protokol lama (`legacy_single_cv/`, `*_cv_predictions.csv`, figur `03–05_performa_oof_*.png`) dan artefak smoke sudah dihapus dari working tree; semuanya tetap ada di riwayat git pada commit `5f3c74c`. Nama file yang disebut di bawah karena itu bersifat historis.
 
 Dokumen ini menjelaskan alur **pipeline prediksi Pavement Condition Index (PCI)** dari awal sampai akhir, stage demi stage, beserta file yang dihasilkan di setiap tahap. Tujuannya agar mudah dipahami, direproduksi, dan dilaporkan.
 

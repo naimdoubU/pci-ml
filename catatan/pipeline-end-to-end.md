@@ -61,7 +61,6 @@ pci-ml/
 │   ├── pci-ml-26_xgb.ubj
 │   ├── pci-ml-26_ann.pt
 │   ├── pci-ml-26_*_eval.json              # hyperparameter + tuning OOF (input mode reuse)
-│   ├── pci-ml-26_*_cv_predictions.csv     # OOF single-CV lama (legacy)
 │   ├── repeated_cv/
 │   │   ├── config.json
 │   │   ├── state.json
@@ -75,16 +74,14 @@ pci-ml/
 │   │   │   └── folds/repeat_01_fold_01.json ... (50 JSON + 50 CSV)
 │   │   ├── xgb/  (struktur sama)
 │   │   └── ann/  (struktur sama)
-│   ├── repeated_cv_smoke/                 # hasil smoke test, bukan hasil final
-│   └── legacy_single_cv/                  # backup artefak protokol lama
+│   └── repeated_cv_smoke/                 # hasil smoke test, bukan hasil final
 ├── outputs/pci-ml-26_n100_t0.2_s0.01_p0/
 │   ├── figures/
 │   │   ├── 01_distribusi_jenis_kerusakan.png
 │   │   ├── 03_performa_repeated_cv_rf.png
 │   │   ├── 04_performa_repeated_cv_xgb.png
 │   │   ├── 05_performa_repeated_cv_ann.png
-│   │   ├── 06_shap_distress_type_importance_xgb.png
-│   │   └── legacy_single_cv/              # backup figur lama
+│   │   └── 06_shap_distress_type_importance_xgb.png
 │   ├── predictions/
 │   │   ├── pci-ml-26_rf_test_predictions.csv
 │   │   ├── pci-ml-26_xgb_test_predictions.csv
@@ -210,7 +207,6 @@ Yang terjadi:
 
 Stage ini:
 
-- membackup artefak single-CV lama ke `legacy_single_cv/` (sekali),
 - melatih model final pada seluruh train,
 - menyimpan model ke path standar,
 - memprediksi test dan menyimpan `*_test_predictions.csv`,
