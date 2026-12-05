@@ -22,8 +22,7 @@ Dua berkas .xlsx berkaitan langsung dengan dataset:
 
 Pipeline membaca pci-ml-26.xlsx, bukan workbook sumber. Pada berkas ekspor
 tersebut terdapat satu sheet, yaitu ML-Input, dengan 1.177 baris dan 60
-kolom. Kolom AREA pada workbook sumber muncul sebagai SEGMENT_AREA pada
-berkas ekspor.
+kolom.
 
 Workbook sumber tersusun atas tujuh sheet berikut:
 
@@ -47,7 +46,7 @@ workbook sumber melalui tahapan berikut.
 
 ### 1. Luas Unit Sampel
 
-Luas segmen dihitung sebagai AREA = LENGTH x WIDTH untuk segmen yang
+Luas segmen dihitung sebagai SEGMENT_AREA = LENGTH x WIDTH untuk segmen yang
 memiliki kedua nilai tersebut. Pada segmen yang dimensi panjang atau
 lebarnya tidak tercantum, luas diambil dari kuantitas kerusakan pada
 formulir survei. Dasar pertimbangan tersebut tercatat pada sheet Referensi
@@ -58,7 +57,7 @@ agar dapat diperiksa kembali.
 Densitas setiap kerusakan diperoleh dari kuantitas kerusakan dibagi luas
 unit sampel:
 
-    density = quantity / AREA
+    density = quantity / SEGMENT_AREA
 
 Densitas disimpan sebagai nilai berskala 0 sampai 1, bukan persen.
 
@@ -175,125 +174,75 @@ fitur agregat — diuraikan pada Tahap 1 di docs/pipeline.md.
 
 ## Referensi
 
-Standar teknis utama:
+Standar teknis utama yang dipakai adalah ASTM D6433 (2024). Berikutnya
+adalah publikasi skripsi dan tesis yang menjadi sumber data dan rujukan
+studi PCI, disusun mengikuti format APA edisi ke-7 dan diurutkan
+alfabetis berdasarkan penulis.
 
-1. ASTM D6433. (2024). Practice for Roads and Parking Lots Pavement
-   Condition Index Surveys. ASTM International.
-   https://doi.org/10.1520/D6433-24
+1. ASTM International. (2024). *Practice for roads and parking lots pavement condition index surveys*. https://doi.org/10.1520/D6433-24
 
-Referensi pendukung berupa studi penerapan metode PCI pada ruas jalan di
-berbagai wilayah Indonesia (skripsi, tesis, dan laporan penelitian,
-2015-2026) meliputi:
+2. Abil, A. (2022). *Evaluasi perkerasan jalan menurut metode Bina Marga dan PCI (Pavement Condition Index): Studi kasus Jalan Simpang Pondok–Pidung, Kerinci*. Universitas Jambi. https://repository.unja.ac.id/
 
-2. Abil, A. (2022). Evaluasi Perkerasan Jalan Menurut Metode Bina Marga
-   dan PCI (Studi Kasus: Jalan Simpang Pondok - Pidung, Kerinci).
-   Universitas Jambi.
-3. Aghniya, N. (2023). Evaluasi Kondisi Perkerasan dengan Metode PCI dan
-   Metode Mekanistik-Empirik pada Jalan Kapten Haryadi, Sleman.
-   Universitas Islam Indonesia.
-4. Anggriawan, E. A. (2019). Analisis Kerusakan Jalan dengan Metode
-   Pavement Condition Index (PCI) dan Rencana Anggaran Biaya Perbaikan.
-   Universitas Muhammadiyah Yogyakarta.
-5. Aprian P. S, Z. (2019). Analisis Kondisi Kerusakan Jalan Perkerasan
-   Lentur pada Lapis Permukaan Jalan Gombong - Puring Menggunakan Metode
-   Pavement Condition Index (PCI). Universitas Muhammadiyah Yogyakarta.
-6. Asdin, A. (2023). Analisis Kerusakan pada Perkerasan Jalan Menggunakan
-   Metode Bina Marga dan PCI (Studi Kasus: Jalan Raya Gerung Lembar).
-   Universitas Muhammadiyah Mataram.
-7. Aziz, M. F. (2017). Analisis Kondisi Kerusakan Jalan pada Lapis
-   Permukaan Menggunakan Metode Pavement Condition Index (PCI) (Studi
-   Kasus Ruas Jalan Kabupaten Sleman Yogyakarta).
-   Universitas Muhammadiyah Yogyakarta.
-8. Darmawati, D. (2021). Analisa Kondisi Kerusakan Jalan pada Lapis
-   Permukaan Menggunakan Metode Pavement Condition Index (PCI) dan Metode
-   Surface Distress Index (SDI). Universitas Islam Riau.
-9. Dewi, S. (2017). Analisis Kondisi Kerusakan Jalan pada Lapis Permukaan
-   dengan Metode Pavement Condition Index (PCI).
-   Universitas Muhammadiyah Yogyakarta.
-10. Dicky, R. F. (2022). Menurut Metode Bina Marga dan Metode PCI Jalan
-    Raya Lintau - Payakumbuh. Universitas Muhammadiyah Sumatera Barat.
-11. Fajri, F. S. (2022). Evaluasi Kondisi Perkerasan Jalan Menurut Metode
-    Bina Marga dan PCI (Studi Kasus: Jalan Raya Batusangkar - Lintau).
-    Universitas Muhammadiyah Sumatera Barat.
-12. Harahap, R. H. (2017). Analisis Kondisi Kerusakan Jalan pada Lapis
-    Permukaan Perkerasan Lentur Menggunakan Metode Pavement Condition
-    Index (PCI). Universitas Muhammadiyah Yogyakarta.
-13. Hardiatman, D. (2016). Analisis Kondisi Kerusakan Jalan pada Lapis
-    Permukaan Menggunakan Metode Pavement Condition Index (PCI) (Studi
-    Kasus: Ruas Jalan Goa Selarong, Guwosari, Bantul Yogyakarta).
-    Universitas Muhammadiyah Yogyakarta.
-14. Kurniawan, R. (2015). Analisa Kondisi Kerusakan Jalan pada Lapis
-    Permukaan Menggunakan Metode Pavement Condition Index (PCI).
-    Universitas Muhammadiyah Yogyakarta.
-15. Lamadi, F. S. (2019). Analisis Tingkat Kerusakan pada Lapis Permukaan
-    Menggunakan Metode Pavement Condition Index (PCI).
-    Universitas Muhammadiyah Yogyakarta.
-16. Marampa, I. C. (2025). Analisis Kerusakan Jalan dengan Metode
-    Pavement Condition Index (PCI) dan Strategi Penanganannya pada Ruas
-    Jalan Puri Gading Kelurahan Jimbaran. Politeknik Negeri Bali.
-17. Pandiangan, F. J. (2025). Evaluasi Kerusakan Lapis Perkerasan Jalan
-    Lentur Menggunakan Metode Pavement Condition Index (PCI).
-    Universitas Medan Area.
-18. Pramono, T. W. (2016). Analisis Kondisi Kerusakan Jalan pada Lapis
-    Permukaan Menggunakan Metode Pavement Condition Index (PCI) (Studi
-    Kasus: Jalan Imogiri Timur, Bantul, Yogyakarta).
-    Universitas Muhammadiyah Yogyakarta.
-19. Prasdianto, D. A., & Palwa, S. A. (2024). Evaluasi Nilai Perkerasan
-    Jalan dengan Metode PCI dan IRI (Studi Kasus: Jalan Nasional Batas
-    Kota Surakarta - Kartasura, KM 0+920 - KM 2+120).
-    Universitas Islam Sultan Agung Semarang.
-20. Purba, J. F. (2025). Evaluasi Kerusakan Lapis Perkerasan Lentur pada
-    Jalan Panglima Denai, Kecamatan Medan Amplas Menggunakan Metode
-    Pavement Condition Index (PCI) dan Metode Bina Marga.
-    Universitas Medan Area.
-21. Purnomo, A. J. (2017). Analisis Kondisi Kerusakan Jalan pada Lapis
-    Permukaan Menggunakan Metode Pavement Condition Index (PCI) (Studi
-    Kasus: Jalan Piyungan Prambanan Srimartani, Yogyakarta).
-    Universitas Muhammadiyah Yogyakarta.
-22. Revi, S. (2024). Analisis Kerusakan Jalan dengan Metode Pavement
-    Condition Index (PCI) dan Metode Surface Distress Index (SDI)
-    (Studi Kasus Jalan Padang Lua - Maninjau). Universitas Muhammadiyah
-    Sumatera Barat.
-23. Silaban, M. P. (2023). Analisis Kerusakan Perkerasan Jalan dengan
-    Metode Pavement Condition Index (PCI). Universitas Medan Area.
-24. Sinaga, D. (2024). Evaluasi Kerusakan Lapis Perkerasan Lentur Jalan
-    Menggunakan Metode Pavement Condition Index (PCI) (Studi Kasus: Jalan
-    Kapten Sumarsono). Universitas Medan Area.
-25. Siringoringo, J. A. S. (2024). Evaluasi Kerusakan Lapis Perkerasan
-    Jalan Lentur Menggunakan Metode Pavement Condition Index (PCI) dan
-    Metode Bina Marga (Studi Kasus Jalan Kapten Sumarsono).
-    Universitas Medan Area.
-26. Situmorang, P. G. (2025). Analisis Tingkat Kerusakan Perkerasan Lentur
-    sebagai Dasar Penentuan Perbaikan dengan Metode Pavement Condition
-    Index pada Jalan Dolok Sanggul Siborong Borong.
-    Universitas Medan Area.
-27. Suci, R. A. I. (2026). Evaluasi Tingkat Kerusakan Jalan pada Lapis
-    Perkerasan Lentur Menggunakan Metode Pavement Condition Index (PCI)
-    (Studi Kasus: Jalan Sedayu - Pajangan Bantul Yogyakarta).
-    Institut Teknologi Nasional Yogyakarta.
-28. Sulkhan, M. (2023). Analisa Kerusakan pada Perkerasan Lentur
-    Menggunakan Metode PCI dan Bina Marga pada Ruas Jalan Guru Bangkol.
-    Universitas Muhammadiyah Mataram.
-29. Syafrizal, M. H. (2025). Analisis Kerusakan Jalan pada Perkerasan
-    Lentur di Jalan Veteran Pasar 10 Helvetia dengan Menggunakan Metode
-    PCI (Studi Kasus). Universitas Muhammadiyah Sumatera Utara.
-30. Tiara, Y. (2022). Evaluasi Kondisi Perkerasan Jalan Menurut Metode
-    Bina Marga dan Metode Pavement Condition Index (PCI), Jalan Kapau,
-    Kecamatan Tilatang Kamang, Provinsi Sumatera Barat.
-    Universitas Muhammadiyah Sumatera Barat.
-31. Wendi, H. P. (2022). Tinjauan Kerusakan Jalan dengan Menggunakan
-    Metode Pavement Condition Index (PCI) dan Metode Bina Marga (Studi
-    Kasus Ruas Jalan Subarang Taram). Universitas Muhammadiyah Sumatera
-    Barat.
-32. Wulansari, H. A. (2025). Evaluasi Tingkat Kerusakan Jalan dengan
-    Metode Pavement Condition Index (PCI) (Studi Kasus Ruas Jalan
-    SP. Kayu Besar Kualanamu). Universitas Medan Area.
-33. Yuniar, D. (2023). Analisis Hubungan antara Nilai Pavement Condition
-    Index (PCI) dan Surface Distress Index (SDI) terhadap Kerusakan Jalan
-    pada Ruas Jalan Raya Narogong. Universitas Mercu Buana Bekasi.
-34. Yusuf, M. A. (2018). Penilaian Kondisi Kerusakan Jalan pada Lapis
-    Permukaan Menggunakan Metode Pavement Condition Index (PCI).
-    Universitas Muhammadiyah Yogyakarta.
-35. Zean, A. (2024). Analisis Kerusakan Jalan dengan Metode Pavement
-    Condition Index (PCI) dan Metode Surface Distress Index (SDI)
-    (Studi Kasus Jalan Silago). Universitas Muhammadiyah Sumatera Barat.
+3. Aghniya, N. (2023). *Evaluasi kondisi perkerasan dengan metode Pavement Condition Index (PCI) dan metode mekanistik-empirik pada Jalan Kapten Haryadi, Sleman*. Universitas Islam Indonesia. https://dspace.uii.ac.id/handle/123456789/46709
+
+4. Anggriawan, E. A. (2019). *Analisis kerusakan jalan dengan metode Pavement Condition Index (PCI) dan rencana anggaran biaya perbaikan*. Universitas Muhammadiyah Yogyakarta. https://repository.umy.ac.id/handle/123456789/30125
+
+5. Aprian P. S., Z. (2019). *Analisis kondisi kerusakan jalan perkerasan lentur pada lapis permukaan Jalan Gombong–Puring menggunakan metode Pavement Condition Index (PCI)*. Universitas Muhammadiyah Yogyakarta. https://repository.umy.ac.id/handle/123456789/28922
+
+6. Asdin, A. (2023). *Analisis kerusakan pada perkerasan jalan menggunakan metode Bina Marga dan PCI: Studi kasus Jalan Raya Gerung Lembar*. Universitas Muhammadiyah Mataram. https://repository.ummat.ac.id/7493/
+
+7. Aziz, M. F. (2017). *Analisis kondisi kerusakan jalan pada lapis permukaan menggunakan metode Pavement Condition Index (PCI): Studi kasus ruas jalan Kabupaten Sleman Yogyakarta*. Universitas Muhammadiyah Yogyakarta. https://repository.umy.ac.id/handle/123456789/10835
+
+8. Darmawati, D. (2021). *Analisa kondisi kerusakan jalan pada lapis permukaan menggunakan metode Pavement Condition Index (PCI) dan metode Surface Distress Index (SDI): Studi kasus Jalan Pekanbaru–Taluk Kuantan*. Universitas Islam Riau. https://repository.uir.ac.id/17915/
+
+9. Dewi, S. (2017). *Analisis kondisi kerusakan jalan pada lapis permukaan dengan metode Pavement Condition Index (PCI)*. Universitas Muhammadiyah Yogyakarta. https://repository.umy.ac.id/handle/123456789/11132
+
+10. Dicky, R. F. (2022). *Menurut metode Bina Marga dan metode PCI (Pavement Condition Index) Jalan Raya Lintau—Payakumbuh*. Universitas Muhammadiyah Sumatera Barat. https://eprints.umsb.ac.id/722/
+
+11. Fajri, F. S. (2022). *Evaluasi kondisi perkerasan jalan menurut metode Bina Marga dan PCI (Pavement Condition Index): Studi kasus Jalan Raya Batusangkar–Lintau STA 28+000 sampai 30+000*. Universitas Muhammadiyah Sumatera Barat. https://eprints.umsb.ac.id/783/
+
+12. Harahap, R. H. (2017). *Analisis kondisi kerusakan jalan pada lapis permukaan perkerasan lentur menggunakan metode Pavement Condition Index*. Universitas Muhammadiyah Yogyakarta. https://repository.umy.ac.id/handle/123456789/11130
+
+13. Hardiatman, D. (2016). *Analisis kondisi kerusakan jalan pada lapis permukaan menggunakan metode Pavement Condition Index (PCI): Studi kasus Ruas Jalan Goa Selarong, Guwosari, Bantul Yogyakarta*. Universitas Muhammadiyah Yogyakarta. https://repository.umy.ac.id/handle/123456789/7178
+
+14. Kurniawan, R. (2015). *Analisa kondisi kerusakan jalan pada lapis permukaan menggunakan metode Pavement Condition Index (PCI)*. Universitas Muhammadiyah Yogyakarta. https://repository.umy.ac.id/handle/123456789/7200
+
+15. Lamadi, F. S. (2019). *Analisis tingkat kerusakan pada lapis permukaan menggunakan metode Pavement Condition Index (PCI)*. Universitas Muhammadiyah Yogyakarta. https://repository.umy.ac.id/handle/123456789/28860
+
+16. Marampa, I. C. (2025). *Analisis kerusakan jalan dengan metode Pavement Condition Index (PCI) dan strategi penanganannya pada Ruas Jalan Puri Gading Kelurahan Jimbaran*. Politeknik Negeri Bali. https://repository.pnb.ac.id/id/eprint/20187/
+
+17. Pandiangan, F. J. (2025). *Evaluasi kerusakan lapis perkerasan jalan lentur menggunakan metode Pavement Condition Index (PCI)*. Universitas Medan Area. https://repositori.uma.ac.id/handle/123456789/27977
+
+18. Pramono, T. W. (2016). *Analisis kondisi kerusakan jalan pada lapis permukaan menggunakan metode Pavement Condition Index (PCI): Studi kasus Jalan Imogiri Timur, Bantul, Yogyakarta*. Universitas Muhammadiyah Yogyakarta. https://repository.umy.ac.id/handle/123456789/4611
+
+19. Prasdianto, D. A., & Palwa, S. A. (2024). *Evaluasi nilai perkerasan jalan dengan metode PCI (Pavement Condition Index) dan IRI (International Roughness Index): Studi kasus Jalan Nasional Batas Kota Surakarta–Kartasura, KM 0+920–KM 2+120*. Universitas Islam Sultan Agung Semarang. https://repository.unissula.ac.id/34415/
+
+20. Purba, J. F. (2025). *Evaluasi kerusakan lapis perkerasan lentur pada Jalan Panglima Denai, Kecamatan Medan Amplas menggunakan metode Pavement Condition Index (PCI) dan metode Bina Marga*. Universitas Medan Area. https://repositori.uma.ac.id/handle/123456789/28986
+
+21. Purnomo, A. J. (2017). *Analisis kondisi kerusakan jalan pada lapis permukaan menggunakan metode Pavement Condition Index (PCI): Studi kasus Ruas Jalan Piyungan Prambanan Srimartani, Piyungan Bantul Daerah Istimewa Yogyakarta*. Universitas Muhammadiyah Yogyakarta. https://repository.umy.ac.id/handle/123456789/10910
+
+22. Revi, S. (2024). *Analisis kerusakan jalan dengan metode Pavement Condition Index (PCI) dan metode Surface Distress Index (SDI): Studi kasus Jalan Padang Lua—Maninjau STA 08+000–10+000*. Universitas Muhammadiyah Sumatera Barat. https://eprints.umsb.ac.id/3442/
+
+23. Silaban, M. P. (2023). *Analisis kerusakan perkerasan jalan dengan metode Pavement Condition Index (PCI)*. Universitas Medan Area. https://repositori.uma.ac.id/handle/123456789/22195
+
+24. Sinaga, D. (2024). *Evaluasi kerusakan lapis perkerasan lentur jalan menggunakan metode Pavement Condition Index (PCI): Studi kasus Jalan Kapten Sumarsono*. Universitas Medan Area. https://repositori.uma.ac.id/handle/123456789/25508
+
+25. Siringoringo, J. A. S. (2024). *Evaluasi kerusakan lapis perkerasan lentur menggunakan metode Pavement Condition Index (PCI) dan metode Bina Marga*. Universitas Medan Area. https://repositori.uma.ac.id/handle/123456789/25506
+
+26. Situmorang, P. G. (2025). *Analisis tingkat kerusakan perkerasan lentur sebagai dasar penentuan perbaikan dengan metode Pavement Condition Index pada Jalan Dolok Sanggul Siborong Borong*. Universitas Medan Area. https://repositori.uma.ac.id/handle/123456789/28978
+
+27. Suci, R. A. I. (2026). *Evaluasi tingkat kerusakan jalan pada lapis perkerasan lentur menggunakan metode Pavement Condition Index (PCI): Studi kasus Jalan Sedayu–Pajangan Bantul Yogyakarta*. Institut Teknologi Nasional Yogyakarta. https://repository.itny.ac.id
+
+28. Sulkhan, M. (2023). *Analisa kerusakan pada perkerasan lentur menggunakan metode PCI dan Bina Marga pada Ruas Jalan Guru Bangkol*. Universitas Muhammadiyah Mataram. https://repository.ummat.ac.id/6453/
+
+29. Syafrizal, M. H. (2025). *Analisis kerusakan jalan pada perkerasan lentur di Jalan Veteran Pasar 10 Helvetia dengan menggunakan metode PCI (studi kasus)*. Universitas Muhammadiyah Sumatera Utara. https://repository.umsu.ac.id/handle/123456789/27904
+
+30. Tiara, Y. (2022). *Evaluasi kondisi perkerasan jalan menurut metode Bina Marga dan metode Pavement Condition Index (PCI): Jalan Kapau, Kecamatan Tilatang Kamang, Provinsi Sumatera Barat*. Universitas Muhammadiyah Sumatera Barat. https://eprints.umsb.ac.id/816/
+
+31. Wendi, H. P. (2022). *Tinjauan kerusakan jalan dengan menggunakan metode Pavement Condition Index (PCI) dan metode Bina Marga: Studi kasus Ruas Jalan Subarang Taram, Kabupaten Lima Puluh Kota (STA 0+000–STA 1+000)*. Universitas Muhammadiyah Sumatera Barat. https://eprints.umsb.ac.id/878/
+
+32. Wulansari, H. A. (2025). *Evaluasi tingkat kerusakan jalan dengan metode Pavement Condition Index: Studi kasus Ruas Jalan SP. Kayu Besar Kualanamu*. Universitas Medan Area. https://repositori.uma.ac.id/handle/123456789/27976
+
+33. Yusuf, M. A. (2018). *Penilaian kondisi kerusakan jalan pada lapis permukaan menggunakan metode Pavement Condition Index (PCI)*. Universitas Muhammadiyah Yogyakarta. https://repository.umy.ac.id/handle/123456789/22536
+
+34. Zean, A. (2024). *Analisis kerusakan jalan dengan metode Pavement Condition Index (PCI) dan metode Surface Distress Index (SDI): Studi kasus Jalan Silago Kecamatan IX Koto Kabupaten Dharmasraya STA 36+000–38+000*. Universitas Muhammadiyah Sumatera Barat. https://eprints.umsb.ac.id/3466/
