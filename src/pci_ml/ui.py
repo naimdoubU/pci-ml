@@ -34,8 +34,6 @@ def format_table(headers, rows, aligns=None, center=False, bold_rows=None):
 
 # Preview tabel dataset
 def df_preview(df_input, n_rows=5, left_count=6, right_count=1):
-    if df_input is None:
-        return ""
 
     more_rows = len(df_input) > 2 * n_rows
     df_head = pd.concat([df_input.head(n_rows), df_input.tail(n_rows)]) if more_rows else df_input
@@ -65,11 +63,11 @@ def _format_cell(value):
     return str(value)
 
 
-def build_hyperparameter_table(params, keys, explanations):
+def param_table(best_params, search_space, explanations):
     """Return an HTML table describing selected hyperparameters."""
     rows = []
-    for key in keys:
-        value = params[key]
+    for key in search_space.keys():
+        value = best_params[key]
         rows.append([key, "tanpa batas" if value is None else value, explanations[key]])
 
     return format_table(
@@ -79,70 +77,20 @@ def build_hyperparameter_table(params, keys, explanations):
     )
 
 
-def param_table(best_params, search_space, explanations):
-    return build_hyperparameter_table(best_params, search_space.keys(), explanations)
-
-
-# Tabel perbandingan model: metrik CV dan test tiap model, sudah terurut
-# berdasarkan CV MAE. Input berupa list (nama, scores_dict) dengan
-# scores_dict = {"cv_score", "cv_folds", "test_score"}.
-def model_comparison_table(ranked):
-    rows = [
-        [
-            name,
-            f"{scores['cv_score']['mae']:.4f}",
-            f"{scores['cv_score']['rmse']:.4f}",
-            f"{scores['cv_score']['r2']:.4f}",
-            f"{scores['test_score']['mae']:.4f}",
-            f"{scores['test_score']['rmse']:.4f}",
-            f"{scores['test_score']['r2']:.4f}",
-        ]
-        for name, scores in ranked
-    ]
-    return format_table(
-        ["Model", "CV MAE", "CV RMSE", "CV R²", "Test MAE", "Test RMSE", "Test R²"],
-        rows,
-        aligns=["left", "center", "center", "center", "center", "center", "center"],
-        bold_rows=[0],
-    )
-
-
-# Ringkasan model terbaik: model peringkat pertama berdasarkan CV MAE dengan
-# 1-SE rule, tie-break CV RMSE, dan selisih CV MAE terhadap peringkat kedua.
-def model_selection_summary(ranked, se, band, tie_break):
-    best_name, best_scores = ranked[0]
-    margin = ranked[1][1]["cv_score"]["mae"] - best_scores["cv_score"]["mae"]
-    tie_text = "tie-break CV RMSE dipakai" if tie_break else "tidak ada tie-break"
-
-    return (
-        f"**Model terbaik: {best_name}**\n\n"
-        f"Kriteria seleksi: CV MAE, 1-SE rule (SE = {se:.4f}; batas {band:.4f}), "
-        f"{tie_text}. "
-        f"Selisih CV MAE terhadap peringkat kedua: {margin:.4f}."
-    )
-
-
-# Tampilkan perbandingan model: ringkasan model terbaik lalu tabel metrik.
-def show_model_comparison(ranked, se, band, tie_break):
-    display(Markdown(model_selection_summary(ranked, se, band, tie_break)))
-    display(HTML(model_comparison_table(ranked)))
-
-
 # ---------------------------------------------------------------------------
 # Tampilan repeated stratified group CV
 # ---------------------------------------------------------------------------
 
 def repeated_cv_metric_line(summary):
     """Satu baris ringkas metrik repeated CV untuk satu model."""
-    agg = summary.get('aggregate', {})
-    protocol = summary.get('protocol', {})
-    repeats = protocol.get('repeats', agg.get('n_repeats', 0))
+    agg = summary['aggregate']
+    repeats = summary['protocol']['repeats']
     return (
-        f"CV MAE {agg.get('mae_mean', float('nan')):.2f} ± "
-        f"{agg.get('mae_sd', 0.0):.2f} | "
-        f"RMSE {agg.get('rmse_mean', float('nan')):.2f} | "
-        f"R² {agg.get('r2_mean', float('nan')):.3f} | "
-        f"menang {int(agg.get('wins', 0))}/{repeats} repeat"
+        f"CV MAE {agg['mae_mean']:.2f} ± "
+        f"{agg['mae_sd']:.2f} | "
+        f"RMSE {agg['rmse_mean']:.2f} | "
+        f"R² {agg['r2_mean']:.3f} | "
+        f"menang {int(agg['wins'])}/{repeats} repeat"
     )
 
 
@@ -150,16 +98,16 @@ def repeated_cv_comparison_table(ranked):
     """Tabel perbandingan model dari summary repeated CV."""
     rows = []
     for name, summary in ranked:
-        agg = summary.get('aggregate', {})
-        test = summary.get('test') or {}
+        agg = summary['aggregate']
+        test = summary['test']
         rows.append([
-            summary.get('name', name),
-            f"{agg.get('mae_mean', float('nan')):.2f} ± {agg.get('mae_sd', 0.0):.2f}",
-            f"{agg.get('rmse_mean', float('nan')):.2f}",
-            f"{agg.get('r2_mean', float('nan')):.3f}",
-            f"{test.get('mae', float('nan')):.2f}" if test else '-',
-            f"{test.get('rmse', float('nan')):.2f}" if test else '-',
-            f"{test.get('r2', float('nan')):.3f}" if test else '-',
+            summary['name'],
+            f"{agg['mae_mean']:.2f} ± {agg['mae_sd']:.2f}",
+            f"{agg['rmse_mean']:.2f}",
+            f"{agg['r2_mean']:.3f}",
+            f"{test['mae']:.2f}",
+            f"{test['rmse']:.2f}",
+            f"{test['r2']:.3f}",
         ])
 
     return format_table(
@@ -172,27 +120,18 @@ def repeated_cv_comparison_table(ranked):
 
 def repeated_cv_selection_summary(ranked, se, band, tie_break):
     best_key, best_summary = ranked[0]
-    best_name = best_summary.get('name', best_key)
-    best_agg = best_summary.get('aggregate', {})
-    protocol = best_summary.get('protocol', {})
-    repeats = protocol.get('repeats', best_agg.get('n_repeats', 0))
+    best_name = best_summary['name']
+    best_agg = best_summary['aggregate']
+    repeats = best_summary['protocol']['repeats']
     margin = 0.0
     if len(ranked) > 1:
-        margin = (
-            ranked[1][1].get('aggregate', {}).get('mae_mean', 0.0)
-            - best_agg.get('mae_mean', 0.0)
-        )
+        margin = ranked[1][1]['aggregate']['mae_mean'] - best_agg['mae_mean']
 
     tie_text = "tie-break dipakai" if tie_break else "tidak ada tie-break"
     return (
         f"**Model terbaik: {best_name}** — CV MAE "
-        f"{best_agg.get('mae_mean', float('nan')):.2f} ± "
-        f"{best_agg.get('mae_sd', 0.0):.2f}\n\n"
-        f"1-SE band {band:.2f} | menang {int(best_agg.get('wins', 0))}/{repeats} repeat | "
+        f"{best_agg['mae_mean']:.2f} ± "
+        f"{best_agg['mae_sd']:.2f}\n\n"
+        f"1-SE band {band:.2f} | menang {int(best_agg['wins'])}/{repeats} repeat | "
         f"{tie_text}. Selisih CV MAE terhadap peringkat kedua: {margin:.2f}."
     )
-
-
-def show_repeated_cv_comparison(ranked, se, band, tie_break):
-    display(Markdown(repeated_cv_selection_summary(ranked, se, band, tie_break)))
-    display(HTML(repeated_cv_comparison_table(ranked)))

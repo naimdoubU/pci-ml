@@ -25,7 +25,6 @@ MODELS = {
     "xgb": ("XGBoost", load_xgb, predict_xgb),
     "ann": ("ANN", load_ann, predict_ann),
 }
-ALIASES = {"randomforest": "rf", "xgboost": "xgb"}
 TYPE_EXPORT_COLUMNS = [
     "rank",
     "distress_type",
@@ -56,11 +55,9 @@ class _AnnPciModel(torch.nn.Module):
 
 
 def resolve_model(model_name):
-    key = "".join(ch for ch in str(model_name).lower() if ch.isalnum())
-    key = ALIASES.get(key, key)
-    if key not in MODELS:
-        raise ValueError(f"Model tidak dikenal: {model_name}")
-    return key
+    if model_name not in MODELS:
+        raise ValueError(f"Model tidak dikenal: {model_name}. Pilihan: {sorted(MODELS)}")
+    return model_name
 
 
 def _distress_groups(feature_names):
@@ -83,11 +80,6 @@ def _direction(signed_shap):
 
 
 def _normalise_values(values):
-    if isinstance(values, list):
-        if len(values) != 1:
-            raise ValueError("SHAP multikeluaran tidak didukung untuk regresi PCI.")
-        values = values[0]
-
     values = np.asarray(values, dtype="float64")
     if values.ndim == 3 and values.shape[-1] == 1:
         values = values[..., 0]
@@ -104,25 +96,16 @@ def _make_explainer(model_key, model, baseline):
         return explainer, "TreeExplainer"
 
     wrapped = _AnnPciModel(model).eval()
-    try:
-        explainer = shap.DeepExplainer(
-            wrapped, torch.as_tensor(baseline, dtype=torch.float32)
-        )
-        return explainer, "DeepExplainer"
-    except Exception as exc:
-        print(f"PERINGATAN: DeepExplainer gagal ({exc}); memakai KernelExplainer.")
-        explainer = shap.KernelExplainer(
-            lambda x: predict_ann(model, x), baseline
-        )
-        return explainer, "KernelExplainer"
+    explainer = shap.DeepExplainer(
+        wrapped, torch.as_tensor(baseline, dtype=torch.float32)
+    )
+    return explainer, "DeepExplainer"
 
 
 def _shap_values(explainer, explainer_name, features):
     if explainer_name == "DeepExplainer":
         features = torch.as_tensor(features, dtype=torch.float32)
         return explainer.shap_values(features, check_additivity=False)
-    if explainer_name == "KernelExplainer":
-        return explainer.shap_values(features)
     return explainer.shap_values(features, check_additivity=False)
 
 

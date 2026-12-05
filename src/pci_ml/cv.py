@@ -6,23 +6,36 @@ Splitter di sini melakukan randomisasi pada level jalan, lalu menyeimbangkan
 ukuran fold dan proporsi bin PCI dengan local search.
 """
 
-from __future__ import annotations
 
-import hashlib
-import json
 import math
-from typing import Iterable, Sequence
 
 import numpy as np
 import pandas as pd
 
-from pci_ml.model import score_prediction
+from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
 
 DEFAULT_BIN_EDGES = [-1, 20, 40, 60, 80, 99.999, 101]
 DEFAULT_BIN_LABELS = ["0-20", "20-40", "40-60", "60-80", "80-100", "100"]
 
 
-def pci_bins(values, bin_edges: Sequence[float] = DEFAULT_BIN_EDGES) -> np.ndarray:
+def score_prediction(actual, predicted):
+    return {
+        "mae": mean_absolute_error(actual, predicted),
+        "rmse": np.sqrt(mean_squared_error(actual, predicted)),
+        "r2": r2_score(actual, predicted),
+    }
+
+
+def mean_fold_mae(actual, predicted, folds):
+    actual = np.asarray(actual)
+    predicted = np.asarray(predicted)
+    return float(np.mean([
+        score_prediction(actual[valid_idx], predicted[valid_idx])["mae"]
+        for _, valid_idx in folds
+    ]))
+
+
+def pci_bins(values, bin_edges=DEFAULT_BIN_EDGES):
     """Kembalikan indeks bin PCI (0..5) untuk setiap nilai."""
     return pd.cut(
         pd.Series(np.asarray(values, dtype=float)),
@@ -30,12 +43,6 @@ def pci_bins(values, bin_edges: Sequence[float] = DEFAULT_BIN_EDGES) -> np.ndarr
         labels=False,
         include_lowest=True,
     ).to_numpy(dtype=int)
-
-
-def stable_hash(payload) -> str:
-    """Hash stabil untuk config/parameter, tidak terpengaruh urutan dict."""
-    raw = json.dumps(payload, sort_keys=True, default=str, ensure_ascii=False)
-    return hashlib.sha256(raw.encode("utf-8")).hexdigest()[:16]
 
 
 def _road_statistics(target, groups, bin_edges):
@@ -150,15 +157,15 @@ def _repeat_key(folds, n_splits):
 
 
 def make_repeated_stratified_group_folds(
-    df: pd.DataFrame,
+    df,
     target,
     groups,
-    n_splits: int = 5,
-    n_repeats: int = 10,
-    seed: int = 42,
-    bin_edges: Sequence[float] = DEFAULT_BIN_EDGES,
-    size_weight: float = 10.0,
-    max_iter: int = 20000,
+    n_splits=5,
+    n_repeats=10,
+    seed=42,
+    bin_edges=DEFAULT_BIN_EDGES,
+    size_weight=10.0,
+    max_iter=20000,
 ):
     """Buat partisi repeated stratified group.
 
@@ -340,7 +347,7 @@ def per_road_metrics(actual, predicted, roads):
     return result
 
 
-def aggregate_repeat_metrics(repeats_df: pd.DataFrame):
+def aggregate_repeat_metrics(repeats_df):
     """Agregasi metrik per repeat menjadi mean/SD/CI95."""
     repeats_df = repeats_df.sort_values("repeat").reset_index(drop=True)
     n = len(repeats_df)
@@ -371,29 +378,26 @@ def aggregate_repeat_metrics(repeats_df: pd.DataFrame):
     }
 
 
-def compute_wins(summaries: dict, model_order=("rf", "xgb", "ann")):
+def compute_wins(summaries, model_order=("rf", "xgb", "ann")):
     """Hitung jumlah repeat di mana tiap model punya MAE terendah."""
     models = [model for model in model_order if model in summaries]
-    for model in models:
-        summaries[model].setdefault("aggregate", {})["wins"] = 0
+    wins = {model: 0 for model in models}
 
     by_repeat = {}
     for model in models:
-        for row in summaries[model].get("repeats", []):
+        for row in summaries[model]["repeats"]:
             by_repeat.setdefault(int(row["repeat"]), {})[model] = float(row["mae"])
 
     for repeat, values in by_repeat.items():
         if not values:
             continue
         winner = min(values, key=lambda name: values[name])
-        summaries[winner]["aggregate"]["wins"] = int(
-            summaries[winner]["aggregate"].get("wins", 0)
-        ) + 1
+        wins[winner] += 1
 
-    return summaries
+    return wins
 
 
-def rank_models_repeated(summaries: dict, model_order=("rf", "xgb", "ann")):
+def rank_models_repeated(summaries, model_order=("rf", "xgb", "ann")):
     """Ranking berdasarkan mean MAE per repeat dengan 1-SE rule.
 
     Test metrics tidak dipakai di sini.
@@ -401,12 +405,12 @@ def rank_models_repeated(summaries: dict, model_order=("rf", "xgb", "ann")):
     if not summaries:
         raise ValueError("Tidak ada summary model")
 
-    compute_wins(summaries, model_order=model_order)
+    wins = compute_wins(summaries, model_order=model_order)
     models = list(summaries)
 
     best = min(models, key=lambda name: summaries[name]["aggregate"]["mae_mean"])
     best_agg = summaries[best]["aggregate"]
-    se = float(best_agg.get("mae_se", 0.0))
+    se = float(best_agg["mae_se"])
     band = float(best_agg["mae_mean"] + se)
 
     tied = [
@@ -417,7 +421,7 @@ def rank_models_repeated(summaries: dict, model_order=("rf", "xgb", "ann")):
     def tie_key(name):
         agg = summaries[name]["aggregate"]
         order = model_order.index(name) if name in model_order else len(model_order)
-        return (agg["rmse_mean"], -int(agg.get("wins", 0)), order)
+        return (agg["rmse_mean"], -int(wins.get(name, 0)), order)
 
     winner = min(tied, key=tie_key)
     rest = sorted(

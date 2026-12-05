@@ -1,8 +1,7 @@
 {
-  "format_version": 1,
   "model": "ann",
   "name": "ANN",
-  "status": "complete",
+  "wins": 1,
   "protocol": {
     "folds": 5,
     "repeats": 10,
@@ -91,7 +90,6 @@
     "r2_sd": 0.012724107559550965,
     "wins": 1
   },
-  "wins": 0,
   "repeats": [
     {
       "repeat": 1,
@@ -455,18 +453,17 @@
       "r2_sd": 0.07332100018344678
     }
   },
+  "artifacts": {
+    "folds": "models/pci-ml-26_n100_t0.2_s0.01_p0/repeated_cv/folds.csv",
+    "repeats": "models/pci-ml-26_n100_t0.2_s0.01_p0/repeated_cv/ann/repeats.csv",
+    "summary": "models/pci-ml-26_n100_t0.2_s0.01_p0/repeated_cv/ann/summary.json",
+    "figure": "outputs/pci-ml-26_n100_t0.2_s0.01_p0/figures/05_performa_repeated_cv_ann.png"
+  },
   "test": {
     "mae": 3.104968259154248,
     "rmse": 4.997182554863783,
     "r2": 0.9589861449491531
   },
-  "artifacts": {
-    "folds": "models/pci-ml-26_n100_t0.2_s0.01_p0/repeated_cv/ann/folds.csv",
-    "repeats": "models/pci-ml-26_n100_t0.2_s0.01_p0/repeated_cv/ann/repeats.csv",
-    "summary": "models/pci-ml-26_n100_t0.2_s0.01_p0/repeated_cv/ann/summary.json",
-    "figure": "outputs/pci-ml-26_n100_t0.2_s0.01_p0/figures/05_performa_repeated_cv_ann.png"
-  },
-  "updated_at": "2026-12-05 | 01:25:38",
   "final_model_path": "models/pci-ml-26_n100_t0.2_s0.01_p0/pci-ml-26_ann.pt",
-  "final_fit_seconds": 2.8361352000029
+  "final_fit_seconds": 2.24433240000144
 }

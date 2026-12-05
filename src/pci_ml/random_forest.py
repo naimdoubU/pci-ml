@@ -1,23 +1,23 @@
 import joblib
-from pathlib import Path
 from sklearn.ensemble import RandomForestRegressor
 from sklearn.model_selection import cross_val_predict
 
-from pci_ml.model import mean_fold_mae
-from pci_ml.data import DataSplit
+from pci_ml.cv import mean_fold_mae
+from pci_ml.paths import ROOT_DIR, model_path
 from pci_ml.ui import param_table
 
-tag = DataSplit.make_tag
+def make_rf(params, seed, n_jobs=None):
+    params = dict(params)
+    params.pop("n_jobs", None)
+    return RandomForestRegressor(**params, random_state=seed, n_jobs=n_jobs)
 
-ROOT_DIR = Path(__file__).resolve().parents[2]
-models_dir = ROOT_DIR / "models"
 
 # Hyperparameter tuning rf
 def best_rf_candidate(candidates, features, target, seed, cv):
     best_mae, best_params, best_oof = float("inf"), None, None
 
     for params in candidates:
-        forest = RandomForestRegressor(**params, random_state=seed)
+        forest = make_rf(params, seed)
         oof = cross_val_predict(forest, features, target, cv=cv, n_jobs=-1)
         mae = mean_fold_mae(target, oof, cv)
 
@@ -28,8 +28,7 @@ def best_rf_candidate(candidates, features, target, seed, cv):
 
 # Save dan load model rf
 def rf_path(filename, params):
-    stem = Path(filename).stem
-    return models_dir / f"{stem}_{tag(params)}" / f"{stem}_rf.joblib"
+    return model_path("rf", filename, params)
 
 def save_rf(model, filename, params):
     path = rf_path(filename, params)
@@ -54,6 +53,3 @@ RF_PARAM_EXPLANATIONS = {
     "max_features": "Fraksi fitur yang dipertimbangkan di tiap pohon.",
     "max_samples": "Fraksi data latih yang dipakai untuk tiap pohon.",
 }
-
-def rf_param_table(best_params, search_space, explanations=RF_PARAM_EXPLANATIONS):
-    return param_table(best_params, search_space, explanations)

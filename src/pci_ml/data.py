@@ -14,9 +14,7 @@ ENGINEERED_FEATURES = ["TOTAL_DENSITY", *LEVEL_SUFFIXES]
 
 def load_data(filename):
     path = os.path.join(data_dir, filename)
-    if filename.lower().endswith((".xlsx", ".xls")):
-        return pd.read_excel(path)
-    return pd.read_csv(path)
+    return pd.read_excel(path)
 
 def clean_data(df):
     excluded = {PCI, ROAD_ID, AREA, *METADATA}
@@ -50,6 +48,14 @@ def engineer_features(df, features):
     ordered = [c for c in df.columns if c not in ENGINEERED_FEATURES and c != PCI]
     df = df[[*ordered, *ENGINEERED_FEATURES, PCI]]
     return df, [*features, *ENGINEERED_FEATURES]
+
+def prepare_data(filename):
+    df = load_data(filename)
+    df, features = clean_data(df)
+    df, features = to_density(df, features)
+    df, features = engineer_features(df, features)
+    return df, features
+
 
 class DataSplit:
     def __init__(self, df, features, filename, params):
@@ -142,10 +148,6 @@ class DataSplit:
         out_dir = self.save(train_df, test_df, seed, gap)
 
         summary = (
-            # f"Jumlah seed dicari: {self.params["n_seed"]} | "
-            # f"Test size: {self.params["test_size"]} | "
-            # f"Toleransi distribusi: {self.params["share_tol"]} | "
-            # f"PCI minimum: {self.params["pci_min"]}\n"
             f"Seed used: {seed} (Gap: {gap:.4f})\n"
             f"Train: {len(train_df)} rows ({len(train_df) / len(self.df):.2%}) | "
             f"Test: {len(test_df)} rows ({len(test_df) / len(self.df):.2%})\n"
@@ -155,39 +157,3 @@ class DataSplit:
         return {"train": train_df, "test": test_df, "features": self.features,
                 "seed": seed, "gap": gap, "summary": summary}
 
-class ModelInput:
-    def __init__(self, filename):
-        self.base = Path(data_dir) / Path(filename).stem
-
-    def _dir(self, tag):
-        return self.base / tag
-
-    def _read_meta(self, tag):
-        with open(self._dir(tag) / "meta.json", encoding="utf-8") as f:
-            return json.load(f)
-
-    def list(self):
-        if not self.base.exists():
-            return []
-        return [p.name for p in self.base.iterdir()
-                if p.is_dir() and (p / "meta.json").exists()]
-
-    def find(self, params):
-        tag = DataSplit.make_tag(params)
-        available = self.list()
-        if tag in available:
-            return tag
-
-        print(f"PERINGATAN: tidak ada checkpoint untuk params {params}")
-        print(f"Tag yang dicari : {tag}")
-        print(f"Tag tersedia    : {available or 'tidak ada'}")
-        return None
-
-    def load(self, tag):
-        if tag is None:
-            raise FileNotFoundError("Checkpoint tidak ditemukan. Jalankan sel split terlebih dahulu.")
-        out_dir = self._dir(tag)
-        train_df = pd.read_csv(out_dir / "train.csv")
-        test_df = pd.read_csv(out_dir / "test.csv")
-        meta = self._read_meta(tag)
-        return train_df, test_df, meta["features"], meta

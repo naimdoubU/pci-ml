@@ -1,10 +1,7 @@
 {
-  "format_version": 1,
   "dataset": "pci-ml-26.xlsx",
   "split_tag": "n100_t0.2_s0.01_p0",
-  "config_hash": "df02ff841c32d116",
-  "generated_at": "2026-12-05 | 01:25:39",
-  "status": "complete",
+  "generated_at": "2026-12-06 | 02:32:54",
   "protocol": {
     "folds": 5,
     "repeats": 10,
