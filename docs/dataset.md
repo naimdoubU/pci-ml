@@ -65,7 +65,7 @@ Densitas setiap kerusakan diperoleh dari kuantitas kerusakan dibagi luas
 unit sampel:
 
 $$
-\text{density} = \frac{\text{quantity}}{\text{SEGMENT\_AREA}}
+\text{density} = \frac{\text{quantity}}{\text{SEGMENT AREA}}
 $$
 
 Densitas disimpan sebagai nilai berskala 0 sampai 1, bukan persen.
