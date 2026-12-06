@@ -132,14 +132,14 @@ jumlah segmen pada masing-masing kategori untuk dataset saat ini:
 <div align="center">
 
 | Rentang PCI | Kategori | Jumlah segmen |
-|:---:|:---|:---:|
-| 0-10 | $\colorbox{#808080}{\phantom{xx}}$ Failed | 31 |
-| 11-25 | $\colorbox{#800000}{\phantom{xx}}$ Serious | 41 |
-| 26-40 | $\colorbox{#C00000}{\phantom{xx}}$ Very Poor | 110 |
-| 41-55 | $\colorbox{#FF0000}{\phantom{xx}}$ Poor | 215 |
-| 56-70 | $\colorbox{#FFFF00}{\phantom{xx}}$ Fair | 242 |
-| 71-85 | $\colorbox{#92D050}{\phantom{xx}}$ Satisfactory | 253 |
-| 86-100 | $\colorbox{#00B050}{\phantom{xx}}$ Good | 285 |
+|---|---|:---:|
+| 0-10 | $\color{#808080}{\blacksquare}$ Failed | 31 |
+| 11-25 | $\color{#800000}{\blacksquare}$ Serious | 41 |
+| 26-40 | $\color{#C00000}{\blacksquare}$ Very Poor | 110 |
+| 41-55 | $\color{#FF0000}{\blacksquare}$ Poor | 215 |
+| 56-70 | $\color{#FFFF00}{\blacksquare}$ Fair | 242 |
+| 71-85 | $\color{#92D050}{\blacksquare}$ Satisfactory | 253 |
+| 86-100 | $\color{#00B050}{\blacksquare}$ Good | 285 |
 
 </div>
 
