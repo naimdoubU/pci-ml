@@ -132,7 +132,7 @@ jumlah segmen pada masing-masing kategori untuk dataset saat ini:
 <div align="center">
 
 | Rentang PCI | Kategori | Jumlah segmen |
-|---|---|:---:|
+|:---:|---|:---:|
 | 0-10 | $\color{#808080}{\blacksquare}$ Failed | 31 |
 | 11-25 | $\color{#800000}{\blacksquare}$ Serious | 41 |
 | 26-40 | $\color{#C00000}{\blacksquare}$ Very Poor | 110 |
