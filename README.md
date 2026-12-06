@@ -7,49 +7,6 @@ memakai skema Repeated Stratified Group Cross-Validation berdasarkan ruas
 jalan dan interpretasi SHAP untuk model terpilih. Model yang dievaluasi
 adalah Random Forest (RF), XGBoost, dan Artificial Neural Network (ANN).
 
-## Struktur Proyek
-
-    .
-    ├── datasets/                  Data sumber dan hasil pembagian latih/uji
-    │   ├── MASTER-PCI-ML26.xlsx   Workbook perhitungan PCI (7 sheet, berisi rumus)
-    │   ├── pci-ml-26.xlsx         Ekspor sheet ML-Input (nilai statis, input pipeline)
-    │   └── pci-ml-26/n100_t0.2_s0.01_p0/
-    │       ├── train.csv          Data latih hasil pembagian 80/20
-    │       ├── test.csv           Data uji hasil pembagian 80/20
-    │       └── meta.json          Parameter dan metadata pembagian
-    ├── docs/                      Dokumentasi teknis
-    │   ├── dataset.md             Skema dataset dan perhitungan PCI
-    │   ├── pipeline.md            Alur kerja pipeline ML dari input ke output
-    │   └── results.md             Hasil eksperimen dan interpretasi SHAP
-    ├── models/pci-ml-26_n100_t0.2_s0.01_p0/
-    │   ├── pci-ml-26_rf.joblib    Model final RF
-    │   ├── pci-ml-26_xgb.ubj      Model final XGBoost
-    │   ├── pci-ml-26_ann.pt       Model final ANN
-    │   └── repeated_cv/           Artefak Repeated CV, tuning, dan ringkasan
-    ├── outputs/pci-ml-26_n100_t0.2_s0.01_p0/
-    │   ├── figures/               Grafik distribusi, performa CV, dan SHAP
-    │   ├── predictions/           Prediksi data uji per model (CSV)
-    │   └── shap/                  Nilai dan peringkat SHAP (CSV dan JSON)
-    ├── src/pci_ml/
-    │   ├── repeated_cv.py         Fungsi tahap pipeline dan CLI
-    │   ├── data.py                Pemuatan, pembersihan, density, rekayasa fitur
-    │   ├── cv.py                  Pembuatan fold dan agregasi metrik CV
-    │   ├── random_forest.py       Konstruksi, tuning, simpan/muat RF
-    │   ├── xgboost.py             Konstruksi, tuning, simpan/muat XGBoost
-    │   ├── ann.py                 Definisi, pelatihan, simpan/muat ANN
-    │   ├── shap.py                Perhitungan dan penyimpanan nilai SHAP
-    │   ├── plots.py               Grafik distribusi dan performa CV
-    │   ├── paths.py               Konstruksi seluruh path artefak
-    │   └── ui.py                  Tabel HTML dan tampilan notebook
-    ├── pci-ml-26.ipynb            Notebook eksekusi pipeline per tahap
-    ├── pyproject.toml             Metadata proyek dan daftar dependensi
-    ├── .python-version            Versi Python yang dipatok (3.12.16)
-    └── uv.lock                    Resolusi dependensi terkunci
-
-Folder datasets/, models/, dan outputs/ memakai nama yang dibentuk dari
-nama berkas dataset dan parameter pembagian (tag n100_t0.2_s0.01_p0 pada
-konfigurasi bawaan). Rincian pembentukan tag tercantum di docs/pipeline.md.
-
 ## Prasyarat dan Instalasi
 
 Prasyarat meliputi **Python 3.12** (`3.12.16` pada `.python-version`) dan **uv** (`0.13.x`).
@@ -101,6 +58,50 @@ proyek (Python 3.12). Setiap sel tahap memeriksa keberadaan artefak
 hasilnya terlebih dahulu: artefak yang sudah ada dimuat dan ditampilkan,
 sedangkan artefak yang belum ada dibuat oleh fungsi tahap yang sama persis
 dengan yang dipakai CLI, lalu disimpan dan ditampilkan.
+
+## Struktur Proyek
+
+    .
+    ├── datasets/                  Data sumber dan hasil pembagian latih/uji
+    │   ├── MASTER-PCI-ML26.xlsx   Workbook perhitungan PCI (7 sheet, berisi rumus)
+    │   ├── pci-ml-26.xlsx         Ekspor sheet ML-Input (nilai statis, input pipeline)
+    │   └── pci-ml-26/n100_t0.2_s0.01_p0/
+    │       ├── train.csv          Data latih hasil pembagian 80/20
+    │       ├── test.csv           Data uji hasil pembagian 80/20
+    │       └── meta.json          Parameter dan metadata pembagian
+    ├── docs/                      Dokumentasi teknis
+    │   ├── dataset.md             Skema dataset dan perhitungan PCI
+    │   ├── pipeline.md            Alur kerja pipeline ML dari input ke output
+    │   └── results.md             Hasil eksperimen dan interpretasi SHAP
+    ├── models/pci-ml-26_n100_t0.2_s0.01_p0/
+    │   ├── pci-ml-26_rf.joblib    Model final RF
+    │   ├── pci-ml-26_xgb.ubj      Model final XGBoost
+    │   ├── pci-ml-26_ann.pt       Model final ANN
+    │   └── repeated_cv/           Artefak Repeated CV, tuning, dan ringkasan
+    ├── outputs/pci-ml-26_n100_t0.2_s0.01_p0/
+    │   ├── figures/               Grafik distribusi, performa CV, dan SHAP
+    │   ├── predictions/           Prediksi data uji per model (CSV)
+    │   └── shap/                  Nilai dan peringkat SHAP (CSV dan JSON)
+    ├── src/pci_ml/
+    │   ├── repeated_cv.py         Fungsi tahap pipeline dan CLI
+    │   ├── data.py                Pemuatan, pembersihan, density, rekayasa fitur
+    │   ├── cv.py                  Pembuatan fold dan agregasi metrik CV
+    │   ├── random_forest.py       Konstruksi, tuning, simpan/muat RF
+    │   ├── xgboost.py             Konstruksi, tuning, simpan/muat XGBoost
+    │   ├── ann.py                 Definisi, pelatihan, simpan/muat ANN
+    │   ├── shap.py                Perhitungan dan penyimpanan nilai SHAP
+    │   ├── plots.py               Grafik distribusi dan performa CV
+    │   ├── paths.py               Konstruksi seluruh path artefak
+    │   └── ui.py                  Tabel HTML dan tampilan notebook
+    ├── pci-ml-26.ipynb            Notebook eksekusi pipeline per tahap
+    ├── pyproject.toml             Metadata proyek dan daftar dependensi
+    ├── .python-version            Versi Python yang dipatok (3.12.16)
+    └── uv.lock                    Resolusi dependensi terkunci
+
+Folder datasets/, models/, dan outputs/ memakai nama yang dibentuk dari
+nama berkas dataset dan parameter pembagian (tag n100_t0.2_s0.01_p0 pada
+konfigurasi bawaan). Rincian pembentukan tag tercantum di docs/pipeline.md.
+
 
 ## Dokumentasi Lanjutan
 
