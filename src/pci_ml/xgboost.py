@@ -1,22 +1,22 @@
-from pathlib import Path
 from sklearn.model_selection import cross_val_predict
 from xgboost import XGBRegressor
 
-from pci_ml.model import mean_fold_mae
-from pci_ml.data import DataSplit
+from pci_ml.cv import mean_fold_mae
+from pci_ml.paths import ROOT_DIR, model_path
 from pci_ml.ui import param_table
 
-tag = DataSplit.make_tag
+def make_xgb(params, seed, n_jobs=None):
+    params = dict(params)
+    params.pop("n_jobs", None)
+    return XGBRegressor(**params, random_state=seed, n_jobs=n_jobs, verbosity=0)
 
-ROOT_DIR = Path(__file__).resolve().parents[2]
-models_dir = ROOT_DIR / "models"
 
 # Hyperparameter tuning xgb
 def best_xgb_candidate(candidates, features, target, seed, cv):
     best_mae, best_params, best_oof = float("inf"), None, None
 
     for params in candidates:
-        model = XGBRegressor(**params, random_state=seed, verbosity=0)
+        model = make_xgb(params, seed)
         oof = cross_val_predict(model, features, target, cv=cv, n_jobs=-1)
         mae = mean_fold_mae(target, oof, cv)
 
@@ -27,8 +27,7 @@ def best_xgb_candidate(candidates, features, target, seed, cv):
 
 # Save dan load model xgb
 def xgb_path(filename, params):
-    stem = Path(filename).stem
-    return models_dir / f"{stem}_{tag(params)}" / f"{stem}_xgb.ubj"
+    return model_path("xgb", filename, params)
 
 def save_xgb(model, filename, params):
     path = xgb_path(filename, params)
@@ -56,7 +55,3 @@ XGB_PARAM_EXPLANATIONS = {
     "gamma": "Penurunan loss minimum agar sebuah node boleh dipecah.",
     "reg_lambda": "Regularisasi L2 pada bobot daun.",
 }
-
-
-def xgb_param_table(best_params, search_space, explanations=XGB_PARAM_EXPLANATIONS):
-    return param_table(best_params, search_space, explanations)

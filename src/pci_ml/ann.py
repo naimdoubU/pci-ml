@@ -1,19 +1,12 @@
 import copy
-import gc
-from pathlib import Path
 
 import numpy as np
 import torch
 from torch import nn
 
-from pci_ml.model import mean_fold_mae
-from pci_ml.data import DataSplit
+from pci_ml.cv import mean_fold_mae
+from pci_ml.paths import ROOT_DIR, model_path
 from pci_ml.ui import param_table
-
-tag = DataSplit.make_tag
-
-ROOT_DIR = Path(__file__).resolve().parents[2]
-models_dir = ROOT_DIR / "models"
 
 # Model ANN hanya dilatih dan dijalankan di CPU
 DEVICE = torch.device("cpu")
@@ -95,7 +88,7 @@ def _valid_loss(model, x, y):
 
 # Latih model dengan early stopping, lalu kembalikan bobot terbaik
 def fit_ann(model, params, features, target, seed, epochs, patience,
-            valid_features=None, valid_target=None):
+            valid_features, valid_target):
     features = np.asarray(features, dtype="float32")
     target = np.asarray(target, dtype="float32")
 
@@ -103,14 +96,11 @@ def fit_ann(model, params, features, target, seed, epochs, patience,
     y = (torch.as_tensor(target, dtype=torch.float32, device=DEVICE) - model.target_mean) / model.target_scale
     generator = torch.Generator().manual_seed(seed)
 
-    # Data validasi terpisah untuk early stopping; jika tidak ada, pakai data latih
-    if valid_features is None:
-        x_valid, y_valid = x, y
-    else:
-        x_valid = torch.as_tensor(np.asarray(valid_features, dtype="float32"),
-                                  dtype=torch.float32, device=DEVICE)
-        y_valid = (torch.as_tensor(np.asarray(valid_target, dtype="float32"),
-                                   dtype=torch.float32, device=DEVICE) - model.target_mean) / model.target_scale
+    # Data validasi terpisah untuk early stopping
+    x_valid = torch.as_tensor(np.asarray(valid_features, dtype="float32"),
+                              dtype=torch.float32, device=DEVICE)
+    y_valid = (torch.as_tensor(np.asarray(valid_target, dtype="float32"),
+                               dtype=torch.float32, device=DEVICE) - model.target_mean) / model.target_scale
 
     optimizer = torch.optim.Adam(
         model.parameters(),
@@ -140,15 +130,17 @@ def fit_ann(model, params, features, target, seed, epochs, patience,
     return model
 
 # Hyperparameter tuning ann
-def best_ann_candidate(candidates, features, target, seed, cv, epochs=200, patience=15):
+def best_ann_candidate(candidates, features, target, seed, cv, epochs=200, patience=15, groups=None):
     features = np.asarray(features)
     target = np.asarray(target)
+    groups = None if groups is None else np.asarray(groups)
     best_mae, best_params, best_oof = float("inf"), None, None
 
     for params in candidates:
         oof = np.zeros(len(target), dtype="float32")
 
         for train_idx, valid_idx in cv:
+            fold_groups = None if groups is None else groups[train_idx]
             model = train_ann(
                 params,
                 features[train_idx],
@@ -156,6 +148,7 @@ def best_ann_candidate(candidates, features, target, seed, cv, epochs=200, patie
                 seed,
                 epochs=epochs,
                 patience=patience,
+                groups=fold_groups,
             )
             oof[valid_idx] = predict_ann(model, features[valid_idx])
 
@@ -164,20 +157,39 @@ def best_ann_candidate(candidates, features, target, seed, cv, epochs=200, patie
             best_mae, best_params, best_oof = mae, params, oof
 
         del model
-        gc.collect()
 
     return best_mae, best_params, best_oof
 
-def train_ann(params, features, target, seed, epochs=200, patience=15, validation_split=0.1):
+def train_ann(params, features, target, seed, epochs=200, patience=15, validation_split=0.1, groups=None):
     features = np.asarray(features, dtype="float32")
     target = np.asarray(target, dtype="float32")
 
-    # Acak indeks agar validation set tidak bias oleh urutan data/road,
-    # lalu sisihkan sebagian data khusus untuk early stopping
-    rng = np.random.default_rng(seed)
-    order = rng.permutation(len(features))
-    n_valid = max(1, int(round(len(features) * validation_split)))
-    valid_idx, train_idx = order[:n_valid], order[n_valid:]
+    # Early stopping memakai validation set terpisah. Jika groups diberikan,
+    # validation dipilih pada level jalan agar tidak ada jalan yang bocor.
+    validation_mode = "row"
+    if groups is not None:
+        groups = np.asarray(groups)
+        if len(groups) != len(features):
+            raise ValueError("Panjang groups harus sama dengan jumlah baris fitur")
+
+        unique_groups = np.unique(groups)
+        rng = np.random.default_rng(seed)
+        shuffled_groups = rng.permutation(unique_groups)
+        n_valid_groups = max(1, int(round(len(unique_groups) * validation_split)))
+        valid_groups = set(shuffled_groups[:n_valid_groups].tolist())
+        valid_mask = np.array([group in valid_groups for group in groups])
+
+        valid_idx = np.flatnonzero(valid_mask)
+        train_idx = np.flatnonzero(~valid_mask)
+        validation_mode = "group"
+
+        if len(train_idx) < 2 or len(valid_idx) < 1:
+            raise ValueError("Split validasi per grup menghasilkan data latih atau validasi kosong")
+    else:
+        rng = np.random.default_rng(seed)
+        order = rng.permutation(len(features))
+        n_valid = max(1, int(round(len(features) * validation_split)))
+        valid_idx, train_idx = order[:n_valid], order[n_valid:]
 
     model = build_ann_model(params, features[train_idx], target[train_idx], seed)
     model = fit_ann(
@@ -200,35 +212,32 @@ def train_ann(params, features, target, seed, epochs=200, patience=15, validatio
         "max_epochs": int(epochs),
         "patience": int(patience),
         "validation_split": float(validation_split),
-        "epochs_run": int(getattr(model, "epochs_run", 0)),
-        "best_epoch": int(getattr(model, "best_epoch", 0)),
+        "validation_mode": validation_mode,
+        "epochs_run": int(model.epochs_run),
+        "best_epoch": int(model.best_epoch),
     }
     model.seed = int(seed)
     return model
 
 # Save dan load model ann
 def ann_path(filename, params):
-    stem = Path(filename).stem
-    return models_dir / f"{stem}_{tag(params)}" / f"{stem}_ann.pt"
+    return model_path("ann", filename, params)
 
-def save_ann(model, filename, params, features=None):
+def save_ann(model, filename, params, features):
     path = ann_path(filename, params)
     path.parent.mkdir(parents=True, exist_ok=True)
 
-    feature_names = list(features) if features is not None else []
-    if feature_names and len(feature_names) != len(model.mean):
+    feature_names = list(features)
+    if len(feature_names) != len(model.mean):
         raise ValueError(
             f"Jumlah fitur ({len(feature_names)}) tidak cocok dengan model ({len(model.mean)})."
         )
 
     checkpoint = {
-        "format_version": 1,
         "model_params": model.model_params,
-        "training_params": getattr(model, "training_params", {}),
+        "training_params": model.training_params,
         "feature_names": feature_names,
-        "seed": getattr(model, "seed", None),
-        "split_tag": tag(params),
-        "torch_version": str(torch.__version__),
+        "seed": model.seed,
         "state_dict": model.state_dict(),
     }
     torch.save(checkpoint, path)
@@ -249,11 +258,9 @@ def load_ann(filename, params):
     model.load_state_dict(state_dict)
     model.eval()
 
-    # Simpan metadata agar bisa diperiksa setelah model dimuat
-    for key in ("format_version", "training_params", "feature_names",
-                "seed", "split_tag", "torch_version"):
-        if key in checkpoint:
-            setattr(model, key, checkpoint[key])
+    model.training_params = checkpoint["training_params"]
+    model.feature_names = checkpoint["feature_names"]
+    model.seed = checkpoint["seed"]
     return model
 
 @torch.no_grad()
@@ -272,7 +279,3 @@ ANN_PARAM_EXPLANATIONS = {
     "weight_decay": "Regularisasi L2 pada bobot jaringan.",
     "batch_size": "Jumlah sampel per batch training.",
 }
-
-
-def ann_param_table(best_params, search_space, explanations=ANN_PARAM_EXPLANATIONS):
-    return param_table(best_params, search_space, explanations)

@@ -1,0 +1,69 @@
+{
+  "dataset": "pci-ml-26.xlsx",
+  "split_tag": "n100_t0.2_s0.01_p0",
+  "generated_at": "2026-12-06 | 02:41:30",
+  "protocol": {
+    "folds": 5,
+    "repeats": 10,
+    "seed": 42,
+    "bin_edges": [
+      -1,
+      20,
+      40,
+      60,
+      80,
+      99.999,
+      101
+    ]
+  },
+  "winner": "xgb",
+  "winner_name": "XGBoost",
+  "se": 0.05655151144447383,
+  "band": 4.455868711155369,
+  "tie_break": false,
+  "ranking": [
+    {
+      "model": "xgb",
+      "name": "XGBoost",
+      "mae_mean": 4.399317199710895,
+      "mae_sd": 0.17883158128961604,
+      "rmse_mean": 7.338838790928615,
+      "r2_mean": 0.9067336160639277,
+      "wins": 9,
+      "test": {
+        "mae": 2.905349816715016,
+        "rmse": 4.909426689741668,
+        "r2": 0.9604139908756735
+      }
+    },
+    {
+      "model": "ann",
+      "name": "ANN",
+      "mae_mean": 5.083878433276288,
+      "mae_sd": 0.4109160300415853,
+      "rmse_mean": 8.632896733302182,
+      "r2_mean": 0.8707677873280402,
+      "wins": 1,
+      "test": {
+        "mae": 3.104968259154248,
+        "rmse": 4.997182554863783,
+        "r2": 0.9589861449491531
+      }
+    },
+    {
+      "model": "rf",
+      "name": "Random Forest",
+      "mae_mean": 5.941480520091892,
+      "mae_sd": 0.12418307789297474,
+      "rmse_mean": 9.11970330765018,
+      "r2_mean": 0.856050682255346,
+      "wins": 0,
+      "test": {
+        "mae": 3.9522133961732773,
+        "rmse": 6.212434589515024,
+        "r2": 0.936612471321808
+      }
+    }
+  ],
+  "test_note": "Test tidak dipakai untuk memilih model; test hanya evaluasi akhir."
+}
