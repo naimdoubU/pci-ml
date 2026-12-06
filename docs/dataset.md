@@ -2,8 +2,8 @@
 
 Dokumen ini menjelaskan asal-usul data, cara pembentukan nilai Pavement
 Condition Index (PCI), dan skema kolom berkas masukan pipeline. Ruang
-lingkup dokumen berhenti pada titik data siap dimodelkan; tahapan
-pemodelan diuraikan pada docs/pipeline.md.
+lingkup dokumen berhenti pada titik data siap dimodelkan. Tahapan
+pemodelan diuraikan pada [docs/pipeline.md](docs/pipeline.md).
 
 ## Gambaran Umum Dataset
 
@@ -15,10 +15,15 @@ berdasarkan ASTM D6433 (2024), dengan nilai 100 berarti tanpa kerusakan dan
 
 Dua berkas .xlsx berkaitan langsung dengan dataset:
 
+
+<div align="center">
+
 | Berkas | Peran |
 |---|---|
 | datasets/MASTER-PCI-ML26.xlsx | Workbook sumber berisi seluruh perhitungan PCI dalam bentuk rumus, terdiri atas tujuh sheet |
 | datasets/pci-ml-26.xlsx | Hasil ekspor satu sheet ML-Input dari workbook sumber sebagai nilai statis (raw value), menjadi masukan pipeline |
+
+</div>
 
 Pipeline membaca pci-ml-26.xlsx, bukan workbook sumber. Pada berkas ekspor
 tersebut terdapat satu sheet, yaitu ML-Input, dengan 1.177 baris dan 60
@@ -26,15 +31,19 @@ kolom.
 
 Workbook sumber tersusun atas tujuh sheet berikut:
 
+<div align="center">
+
 | Sheet | Peran |
 |---|---|
-| Referensi | Metadata jalan (kecamatan, kabupaten/kota, provinsi) dan keterangan metodologis luas segmen |
+| Referensi | Metadata jalan (kecamatan, kabupaten/kota, provinsi) |
 | QUANTITY | Kuantitas kerusakan mentah beserta dimensi segmen |
 | DENSITY | Densitas tiap kerusakan |
 | DV-PCI | Rantai perhitungan deduct value hingga PCI |
 | ML-Input | Tabel siap pakai untuk pemodelan |
 | density-dv-chart (tersembunyi) | Kurva densitas-deduct value hasil digitasi |
 | tdv-cdv-chart (tersembunyi) | Kurva koreksi TDV-CDV untuk q = 1 sampai 7 |
+
+</div>
 
 Kedua sheet tersembunyi merupakan tabel lookup yang dipakai langsung oleh
 rumus pada sheet DV-PCI.
@@ -48,16 +57,16 @@ workbook sumber melalui tahapan berikut.
 
 Luas segmen dihitung sebagai SEGMENT_AREA = LENGTH x WIDTH untuk segmen yang
 memiliki kedua nilai tersebut. Pada segmen yang dimensi panjang atau
-lebarnya tidak tercantum, luas diambil dari kuantitas kerusakan pada
-formulir survei. Dasar pertimbangan tersebut tercatat pada sheet Referensi
-agar dapat diperiksa kembali.
+lebarnya tidak tercantum, luas diambil dari kuantitas kerusakan dibagi dengan densitas kerusakan pada formulir survei.
 
 ### 2. Densitas Kerusakan
 
 Densitas setiap kerusakan diperoleh dari kuantitas kerusakan dibagi luas
 unit sampel:
 
-    density = quantity / SEGMENT_AREA
+$$
+\text{density} = \frac{\text{quantity}}{\text{SEGMENT\_AREA}}
+$$
 
 Densitas disimpan sebagai nilai berskala 0 sampai 1, bukan persen.
 
@@ -72,31 +81,36 @@ dan nilai di luar rentang kurva dibatasi pada ujung kurva terdekat.
 ### 4. Jumlah Deduct Value yang Diizinkan (m)
 
 Jumlah maksimum DV yang diperhitungkan penuh dihitung dengan persamaan
-ASTM D6433 berikut, dengan HDV adalah DV terbesar:
+ASTM D6433 berikut, dengan HDV adalah highest deduct value (DV terbesar):
 
-    m = 1 + (9/98) x (100 - HDV), dibatasi maksimum 10
+$$
+m = 1 + \frac{9}{98} \times (100 - \text{HDV}) \le 10
+$$
 
 ### 5. Total Deduct Value (TDV)
 
 TDV diperoleh dari jumlah m DV terbesar ditambah bagian fraksional dari DV
 berikutnya:
 
-    TDV = jumlah DV terbesar sebanyak floor(m)
-        + DV terbesar berikutnya x (m - floor(m))
+$$
+\text{TDV} = \sum_{i=1}^{\lfloor m \rfloor} \text{DV}_i + \text{DV}_{\lfloor m \rfloor + 1} \times \left(m - \lfloor m \rfloor\right)
+$$
 
 Apabila jumlah DV yang tersedia kurang dari m, seluruh DV yang tersedia
 yang dijumlahkan.
 
 ### 6. Penentuan q
 
-Nilai q adalah banyaknya DV yang lebih besar dari 2,0, dibatasi pada
+Nilai q adalah banyaknya DV yang lebih besar dari 2, dibatasi pada
 rentang kurva koreksi q = 1 sampai 7:
 
-    q = clamp(jumlah DV > 2,0; minimum 1; maksimum 7)
+$$
+q = \min\Big(7,\ \max\big(1,\ n(\text{DV} > 2{,}0)\big)\Big)
+$$
 
 ### 7. Corrected Deduct Value (CDV) dan Iterasi
 
-Apabila tidak ada DV atau hanya satu DV yang lebih besar dari 2,0, nilai
+Apabila tidak ada DV atau hanya satu DV yang lebih besar dari 2, nilai
 TDV langsung dipakai sebagai CDV. Pada kasus lain, CDV dicari dari kurva
 koreksi berdasarkan pasangan (TDV, q), kemudian DV terkecil yang masih
 lebih besar dari 2,0 diturunkan menjadi 2,0 dan TDV, q, serta CDV dihitung
@@ -105,19 +119,29 @@ seluruh iterasi ditetapkan sebagai CDV maksimum.
 
 ### 8. Nilai PCI dan Kategori Kondisi
 
-Nilai akhir PCI dihitung sebagai PCI = 100 - CDV maksimum. Hasil akhir
+Nilai akhir PCI dihitung sebagai:
+
+$$
+\text{PCI} = 100 - \text{CDV}_{\max}
+$$
+
+Hasil akhir
 seluruh segmen terangkum dalam tujuh kategori kondisi berikut, beserta
 jumlah segmen pada masing-masing kategori untuk dataset saat ini:
 
-| Rentang PCI | Kategori | Jumlah segmen saat ini |
-|---|---|---|
-| 0-10 | Failed | 31 |
-| 11-25 | Serious | 41 |
-| 26-40 | Very Poor | 110 |
-| 41-55 | Poor | 215 |
-| 56-70 | Fair | 242 |
-| 71-85 | Satisfactory | 253 |
-| 86-100 | Good | 285 |
+<div align="center">
+
+| Rentang PCI | Kategori | Jumlah segmen |
+|:---:|:---|:---:|
+| 0-10 | $\colorbox{#808080}{\phantom{xx}}$ Failed | 31 |
+| 11-25 | $\colorbox{#800000}{\phantom{xx}}$ Serious | 41 |
+| 26-40 | $\colorbox{#C00000}{\phantom{xx}}$ Very Poor | 110 |
+| 41-55 | $\colorbox{#FF0000}{\phantom{xx}}$ Poor | 215 |
+| 56-70 | $\colorbox{#FFFF00}{\phantom{xx}}$ Fair | 242 |
+| 71-85 | $\colorbox{#92D050}{\phantom{xx}}$ Satisfactory | 253 |
+| 86-100 | $\colorbox{#00B050}{\phantom{xx}}$ Good | 285 |
+
+</div>
 
 Implementasi workbook dinyatakan selaras dengan ASTM D6433 (2024) pada
 seluruh tahap inti: jenis kerusakan, densitas, konversi DV, persamaan m,
@@ -128,14 +152,18 @@ penjumlahan TDV, penentuan q, iterasi CDV, dan batas kategori PCI.
 Berkas datasets/pci-ml-26.xlsx (sheet ML-Input) memuat 60 kolom dengan
 skema berikut.
 
+<div align="center">
+
 | Kolom | Tipe data | Satuan | Keterangan |
 |---|---|---|---|
 | ROAD_NAME | Teks | - | Nama ruas jalan |
 | ROAD_ID | Teks | - | Pengenal ruas jalan, R001 sampai R034 |
 | SEGMENT_ID | Teks | - | Pengenal segmen di dalam ruas |
-| SEGMENT_AREA | Numerik (float) | m2 | Luas segmen, observasi berkisar 129,8 sampai 2.250 |
+| SEGMENT_AREA | Numerik (float) | m² | Luas segmen, observasi berkisar 129,8 sampai 2.250 |
 | 55 kolom kerusakan | Numerik (float) | Kuantitas mentah | Kuantitas tiap jenis dan tingkat keparahan kerusakan; satuan mengikuti jenis kerusakan (luas, panjang, atau jumlah) |
 | PCI | Numerik (float) | Skor 0-100 | Variabel target hasil perhitungan ASTM D6433 |
+
+</div>
 
 Sebanyak 55 kolom kerusakan terdiri atas 19 jenis kerusakan perkerasan
 aspal. Sebanyak 18 jenis memiliki tiga kolom menurut tingkat keparahan
@@ -145,8 +173,10 @@ memiliki satu kolom tanpa tingkatan. Konvensi nama kolom adalah
 
 ## Daftar Jenis Kerusakan
 
+<div align="center">
+
 | No | Kode jenis kerusakan | Kolom tingkat keparahan |
-|---|---|---|
+|:---:|---|:---:|
 | 1 | GATOR_CRACK | _L, _M, _H |
 | 2 | BLEEDING | _L, _M, _H |
 | 3 | BLOCK_CRACK | _L, _M, _H |
@@ -167,17 +197,18 @@ memiliki satu kolom tanpa tingkatan. Konvensi nama kolom adalah
 | 18 | SWELL | _L, _M, _H |
 | 19 | RAVELLING | _L, _M, _H |
 
+</div>
+
 Kolom identitas (ROAD_NAME, ROAD_ID, SEGMENT_ID), kolom SEGMENT_AREA, dan
 kolom PCI terpisah dari ke-55 kolom kerusakan. Penanganan kolom-kolom
-tersebut di dalam pipeline — pembersihan, konversi density, dan rekayasa
-fitur agregat — diuraikan pada Tahap 1 di docs/pipeline.md.
+tersebut di dalam pipeline (pembersihan, konversi density, dan rekayasa
+fitur agregat) diuraikan pada bagian 1 di docs/pipeline.md.
 
 ## Referensi
 
 Standar teknis utama yang dipakai adalah ASTM D6433 (2024). Berikutnya
 adalah publikasi skripsi dan tesis yang menjadi sumber data dan rujukan
-studi PCI, disusun mengikuti format APA edisi ke-7 dan diurutkan
-alfabetis berdasarkan penulis.
+studi PCI.
 
 1. ASTM International. (2024). *Practice for roads and parking lots pavement condition index surveys*. https://doi.org/10.1520/D6433-24
 
@@ -197,7 +228,7 @@ alfabetis berdasarkan penulis.
 
 9. Dewi, S. (2017). *Analisis kondisi kerusakan jalan pada lapis permukaan dengan metode Pavement Condition Index (PCI)*. Universitas Muhammadiyah Yogyakarta. https://repository.umy.ac.id/handle/123456789/11132
 
-10. Dicky, R. F. (2022). *Menurut metode Bina Marga dan metode PCI (Pavement Condition Index) Jalan Raya Lintau—Payakumbuh*. Universitas Muhammadiyah Sumatera Barat. https://eprints.umsb.ac.id/722/
+10. Dicky, R. F. (2022). *Menurut metode Bina Marga dan metode PCI (Pavement Condition Index) Jalan Raya Lintau–Payakumbuh*. Universitas Muhammadiyah Sumatera Barat. https://eprints.umsb.ac.id/722/
 
 11. Fajri, F. S. (2022). *Evaluasi kondisi perkerasan jalan menurut metode Bina Marga dan PCI (Pavement Condition Index): Studi kasus Jalan Raya Batusangkar–Lintau STA 28+000 sampai 30+000*. Universitas Muhammadiyah Sumatera Barat. https://eprints.umsb.ac.id/783/
 
@@ -221,7 +252,7 @@ alfabetis berdasarkan penulis.
 
 21. Purnomo, A. J. (2017). *Analisis kondisi kerusakan jalan pada lapis permukaan menggunakan metode Pavement Condition Index (PCI): Studi kasus Ruas Jalan Piyungan Prambanan Srimartani, Piyungan Bantul Daerah Istimewa Yogyakarta*. Universitas Muhammadiyah Yogyakarta. https://repository.umy.ac.id/handle/123456789/10910
 
-22. Revi, S. (2024). *Analisis kerusakan jalan dengan metode Pavement Condition Index (PCI) dan metode Surface Distress Index (SDI): Studi kasus Jalan Padang Lua—Maninjau STA 08+000–10+000*. Universitas Muhammadiyah Sumatera Barat. https://eprints.umsb.ac.id/3442/
+22. Revi, S. (2024). *Analisis kerusakan jalan dengan metode Pavement Condition Index (PCI) dan metode Surface Distress Index (SDI): Studi kasus Jalan Padang Lua–Maninjau STA 08+000–10+000*. Universitas Muhammadiyah Sumatera Barat. https://eprints.umsb.ac.id/3442/
 
 23. Silaban, M. P. (2023). *Analisis kerusakan perkerasan jalan dengan metode Pavement Condition Index (PCI)*. Universitas Medan Area. https://repositori.uma.ac.id/handle/123456789/22195
 

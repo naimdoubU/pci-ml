@@ -52,16 +52,15 @@ konfigurasi bawaan). Rincian pembentukan tag tercantum di docs/pipeline.md.
 
 ## Prasyarat dan Instalasi
 
-Prasyarat berupa Python 3.12 dan manajer paket uv 0.13.x. Versi Python
-yang dipatok pada berkas .python-version adalah 3.12.16.
+Prasyarat meliputi **Python 3.12** (`3.12.16` pada `.python-version`) dan **uv** (`0.13.x`).
 
-Pemasangan uv pada Windows (PowerShell):
+```bash
+# Windows (PowerShell)
+powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
 
-    powershell -ExecutionPolicy ByPass -Command "irm https://astral.sh/uv/install.ps1 | iex"
-
-Pemasangan uv pada Linux:
-
-    curl -LsSf https://astral.sh/uv/install.sh | sh
+# Linux
+curl -LsSf https://astral.sh/uv/install.sh | sh
+```
 
 Setelah shell dibuka ulang, dependensi proyek dipasang dari folder proyek:
 
@@ -74,14 +73,12 @@ entry point tersebut.
 
 ## Cara Menjalankan
 
-### Pintu Masuk 1 — CLI
+### Entry Point 1: CLI
 
 Pipeline lengkap (split, tuning, Repeated CV, final fit, perbandingan
 model, dan SHAP) dijalankan dengan satu perintah:
 
-    uv run python -m pci_ml.repeated_cv --stage all
 
-Bentuk pintasan berikut setara:
 
     uv run pci-ml --stage all
 
@@ -89,19 +86,14 @@ Opsi --stage menerima empat nilai:
 
 | Nilai | Perilaku |
 |---|---|
-| --stage all (bawaan) | Seluruh tahap secara berurutan |
+| --stage all (default) | Seluruh tahap secara berurutan |
 | --stage split | Hanya membuat atau memuat pembagian latih/uji |
 | --stage models | Tuning, Repeated CV, final fit, dan perbandingan model |
 | --stage shap | Hanya interpretasi SHAP untuk model terpilih |
 
-Model yang diproses dipilih dengan --models (bawaan rf,xgb,ann; dapat
-diisi satu model, misalnya --models xgb). Opsi pendukung lain adalah
---dataset (bawaan pci-ml-26.xlsx), --folds 5, --repeats 10, --seed 42,
---threads 1, --tune-iter 20, serta parameter split --n-seed, --test-size,
---share-tol, dan --pci-min. Nilai bawaan seluruh opsi tercantum pada
-bagian Konfigurasi Utama di docs/pipeline.md.
+Model yang diproses dipilih melalui `--models` (*default* `rf,xgb,ann`; dapat diisi satu model, misalnya `--models xgb`). Opsi pendukung lainnya mencakup `--dataset` (*default* `pci-ml-26.xlsx`), `--folds 5`, `--repeats 10`, `--seed 42`, `--threads 1`, `--tune-iter 20`, serta parameter *split* (`--n-seed`, `--test-size`, `--share-tol`, dan `--pci-min`). Nilai *default* seluruh opsi tercantum pada bagian Konfigurasi Utama di [`docs/pipeline.md`](docs/pipeline.md).
 
-### Pintu Masuk 2 — Notebook
+### Entry Point 2: Notebook
 
 Berkas pci-ml-26.ipynb memuat pipeline dalam bentuk sel yang berurutan.
 Notebook dijalankan memakai fitur Run All dengan kernel dari lingkungan
@@ -112,9 +104,9 @@ dengan yang dipakai CLI, lalu disimpan dan ditampilkan.
 
 ## Dokumentasi Lanjutan
 
-- [Dokumentasi Dataset](docs/dataset.md) — asal-usul data, perhitungan PCI
+- [Dokumentasi Dataset](docs/dataset.md): asal-usul data, perhitungan PCI
   menurut ASTM D6433, dan skema kolom berkas masukan.
-- [Alur Kerja Pipeline](docs/pipeline.md) — uraian tujuh tahap pipeline dari
+- [Alur Kerja Pipeline](docs/pipeline.md): uraian tujuh tahap pipeline dari
   persiapan data sampai interpretasi SHAP, beserta katalog artefak.
-- [Ringkasan Hasil Pipeline](docs/results.md) — tabel metrik ketiga model,
+- [Ringkasan Hasil Pipeline](docs/results.md): tabel metrik ketiga model,
   grafik Repeated CV, pemilihan model terbaik, dan penemuan utama SHAP.

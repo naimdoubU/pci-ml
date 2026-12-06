@@ -15,11 +15,15 @@ MAE dan RMSE dinyatakan dalam poin PCI; semakin kecil nilainya semakin
 baik. R² semakin dekat ke 1 semakin baik. Kolom Menang adalah banyaknya
 repeat tempat model tersebut memiliki MAE terendah.
 
+<div align="center">
+
 | Peringkat | Model | CV MAE mean ± SD | CV RMSE mean | CV R² mean | Menang | Test MAE | Test RMSE | Test R² |
 |---|---|---|---|---|---|---|---|---|
 | 1 | XGBoost | 4.399 ± 0.179 | 7.339 | 0.907 | 9/10 | 2.905 | 4.909 | 0.960 |
 | 2 | ANN | 5.084 ± 0.411 | 8.633 | 0.871 | 1/10 | 3.105 | 4.997 | 0.959 |
 | 3 | RF | 5.941 ± 0.124 | 9.120 | 0.856 | 0/10 | 3.952 | 6.212 | 0.937 |
+
+</div>
 
 Selisih MAE uji terhadap MAE cross-validation mencerminkan perbedaan
 karakteristik data uji (238 segmen dari 7 ruas yang sama sekali tidak ikut
@@ -76,6 +80,8 @@ terbesar per jenis kerusakan adalah sebagai berikut. Arah negatif berarti
 keberadaan kerusakan tersebut cenderung menurunkan prediksi PCI, sedangkan
 arah positif berarti sebaliknya, berdasarkan rata-rata nilai SHAP bertanda.
 
+<div align="center">
+
 | Peringkat | Jenis kerusakan | Mean absolute SHAP | Kontribusi | Arah |
 |---|---|---|---|---|
 | 1 | GATOR_CRACK | 4.350 | 50,8% | Negatif |
@@ -83,6 +89,8 @@ arah positif berarti sebaliknya, berdasarkan rata-rata nilai SHAP bertanda.
 | 3 | RUTTING | 0.466 | 5,4% | Negatif |
 | 4 | LT_CRACK | 0.418 | 4,9% | Positif |
 | 5 | PATCHING | 0.278 | 3,3% | Negatif |
+
+</div>
 
 Dua jenis kerusakan pertama, GATOR_CRACK dan POTHOLES, menyumbangkan
 80,6% dari total kontribusi yang diatribusikan per jenis kerusakan.

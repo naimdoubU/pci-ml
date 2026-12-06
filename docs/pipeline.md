@@ -7,7 +7,7 @@ dengan garis miring (/), dan seluruh perintah memakai uv run.
 
 ## Ringkasan Alur
 
-1. Persiapan data — memuat, membersihkan, dan merekayasa fitur.
+1. Persiapan data: memuat, membersihkan, dan merekayasa fitur.
 2. Pembagian data latih dan data uji per ruas jalan.
 3. Tuning hyperparameter untuk RF, XGBoost, dan ANN.
 4. Repeated Stratified Group Cross-Validation untuk ketiga model.
@@ -36,7 +36,7 @@ dokumen ini, dan seluruh artefak hasil eksperimen, memakai tag tersebut
 bersama nama dataset pci-ml-26. Apabila parameter split diubah, tag berubah
 dan hasil akan tersimpan pada folder bertag baru.
 
-## Tahap 1 — Persiapan Data
+## 1. Persiapan Data
 
 Tujuan tahap ini menyiapkan data segmen jalan yang bersih dan siap dipakai
 model. Data sumber (.xlsx) dimuat, baris duplikat dibuang, baris tanpa nilai
@@ -48,11 +48,11 @@ dibatasi pada rentang 0 sampai 1. Terakhir dibuat empat fitur agregat:
 TOTAL_DENSITY serta total per tingkat keparahan rendah, sedang, dan tinggi
 (TOTAL_L, TOTAL_M, TOTAL_H).
 
-Hasil tahap ini adalah satu tabel data berisi 59 fitur — 55 kolom
-kerusakan mentah dan 4 fitur agregat — dengan PCI sebagai target. Pada
+Hasil tahap ini adalah satu tabel data berisi 59 fitur (55 kolom
+kerusakan mentah dan 4 fitur agregat) dengan PCI sebagai target. Pada
 dataset saat ini tersedia 1.177 segmen setelah pembersihan.
 
-## Tahap 2 — Pembagian Data Latih dan Data Uji
+## 2. Pembagian Data Latih dan Data Uji
 
 Tujuan tahap ini membagi data menjadi data latih (80%) dan data uji (20%)
 berdasarkan ruas jalan (ROAD_ID), bukan per baris, agar model diuji pada
@@ -70,7 +70,7 @@ ini seed yang terpilih adalah 39, dengan 939 baris latih dari 27 ruas dan
 238 baris uji dari 7 ruas. Apabila berkas-berkas ini sudah ada, tahap ini
 memuatnya kembali tanpa mengubah pembagian.
 
-## Tahap 3 — Tuning Hyperparameter
+## 3. Tuning Hyperparameter
 
 Tujuan tahap ini mencari kombinasi hyperparameter terbaik untuk
 masing-masing model: Random Forest (RF), XGBoost, dan Artificial Neural
@@ -84,7 +84,7 @@ Hasil tahap ini adalah berkas tuned_params.json per model, berisi parameter
 terbaik dan skor tuning terbaiknya. Parameter terpilih beserta metrik
 hasilnya dicantumkan pada Berkas Hasil Pipeline (results.md).
 
-## Tahap 4 — Repeated Stratified Group Cross-Validation
+## 4. Repeated Stratified Group Cross-Validation
 
 Data latih dibagi berdasarkan ruas jalan (ROAD_ID) ke dalam 5 fold, lalu
 pembagian diulang sebanyak 10 repeat dengan susunan berbeda setiap kali.
@@ -97,7 +97,7 @@ deviasi MAE/RMSE/R², rincian galat per bin PCI dan per ruas jalan, berkas
 prediksi out-of-fold per repeat, dan grafik performa tiap model. Data uji
 tidak digunakan pada tahap ini.
 
-## Tahap 5 — Final Fit dan Prediksi Data Uji
+## 5. Final Fit dan Prediksi Data Uji
 
 Tujuan tahap ini melatih ulang tiap model dengan parameter terbaiknya pada
 seluruh data latih, kemudian memprediksi data uji. Berkas model disimpan
@@ -108,15 +108,15 @@ outputs/pci-ml-26_n100_t0.2_s0.01_p0/predictions/, berisi kolom ruas jalan,
 nilai aktual, nilai prediksi, dan residual, beserta skor uji MAE, RMSE,
 dan R² pada summary.json milik masing-masing model.
 
-## Tahap 6 — Perbandingan Model dan Pemilihan Model Terbaik
+## 6. Perbandingan Model dan Pemilihan Model Terbaik
 
 Tujuan tahap ini memilih satu model terbaik secara adil dari hasil Repeated
-Cross-Validation Tahap 4. Peringkat utama memakai rata-rata MAE per repeat
+Cross-Validation bagian 4. Peringkat utama memakai rata-rata MAE per repeat
 terendah. Apabila beberapa model berada dalam selisih satu standard error
 dari yang terbaik, pemenangnya dipilih berdasarkan RMSE rata-rata
 terendah, lalu jumlah repeat terbanyak yang dimenangkan (repeat dengan MAE
 terendah). Data uji tidak dipakai untuk memilih model; data uji hanya
-dipakai sebagai evaluasi akhir pada Tahap 5.
+dipakai sebagai evaluasi akhir pada bagian 5.
 
 Hasil tahap ini adalah berkas summary.json tingkat atas pada folder
 repeated_cv, berisi model terpilih, nilai standard error dan batas 1-SE,
@@ -124,7 +124,7 @@ urutan peringkat lengkap, dan skor uji tiap model. Pada dataset saat ini
 model terpilih adalah XGBoost. Angka lengkap peringkat tercantum pada
 Berkas Hasil Pipeline (results.md).
 
-## Tahap 7 — Interpretasi Model Terbaik dengan SHAP
+## 7. Interpretasi Model Terbaik dengan SHAP
 
 Tujuan tahap ini menjelaskan faktor apa saja yang paling memengaruhi
 prediksi model terpilih pada data uji. Nilai SHAP dihitung untuk setiap
@@ -144,37 +144,39 @@ saat ini diuraikan pada Berkas Hasil Pipeline (results.md).
 ## Pemetaan Notebook
 
 Notebook menjalankan tahap yang sama dalam urutan tetap. Bagian persiapan
-data menampilkan pratinjau tabel hasil Tahap 1. Bagian pembagian data
-menjalankan Tahap 2 secara kondisional: berkas split yang ada dimuat
+data menampilkan pratinjau tabel hasil bagian 1. Bagian pembagian data
+menjalankan bagian 2 secara kondisional: berkas split yang ada dimuat
 kembali, dan hanya dibuat bila belum ada. Bagian berikutnya memuat grafik
 distribusi jenis kerusakan (latih versus uji), lalu satu bagian per model
-untuk Tahap 3 sampai 5, diikuti bagian perbandingan model (Tahap 6) dan
-bagian SHAP (Tahap 7). Setiap sel yang berhubungan dengan artefak selalu
+untuk bagian 3 sampai 5, diikuti bagian perbandingan model (bagian 6) dan
+bagian SHAP (bagian 7). Setiap sel yang berhubungan dengan artefak selalu
 memeriksa terlebih dahulu apakah berkas hasilnya sudah ada; bila ada,
 berkas itu yang dimuat dan ditampilkan, dan bila belum ada, fungsi tahap
 dijalankan, hasilnya disimpan, lalu ditampilkan.
 
 ## Katalog Artefak
 
-- datasets/pci-ml-26/n100_t0.2_s0.01_p0/train.csv dan test.csv — data latih
-  dan uji hasil Tahap 2, beserta meta.json berisi seed, parameter, dan
-  daftar fitur.
-- models/pci-ml-26_n100_t0.2_s0.01_p0/repeated_cv/folds.csv — tabel audit
-  pembagian fold untuk semua repeat.
-- models/pci-ml-26_n100_t0.2_s0.01_p0/repeated_cv/(rf, xgb, atau ann)/
-  tuned_params.json — hasil Tahap 3; oof_repeat_01.csv s.d.
-  oof_repeat_10.csv — prediksi out-of-fold per repeat; repeats.csv —
-  metrik per repeat; summary.json — ringkasan lengkap model.
-- models/pci-ml-26_n100_t0.2_s0.01_p0/repeated_cv/summary.json — hasil
-  Tahap 6.
-- models/pci-ml-26_n100_t0.2_s0.01_p0/pci-ml-26_rf.joblib,
-  pci-ml-26_xgb.ubj, dan pci-ml-26_ann.pt — berkas model final Tahap 5.
-- outputs/pci-ml-26_n100_t0.2_s0.01_p0/predictions/ — prediksi data uji
-  per model.
-- outputs/pci-ml-26_n100_t0.2_s0.01_p0/figures/ — grafik distribusi
-  kerusakan, performa repeated CV per model, dan grafik SHAP.
-- outputs/pci-ml-26_n100_t0.2_s0.01_p0/shap/ — seluruh keluaran numerik
-  Tahap 7.
+<div align="center">
+
+| Path | Keterangan |
+|---|---|
+| `datasets/pci-ml-26/n100_t0.2_s0.01_p0/train.csv` | Data latih hasil bagian 2. |
+| `datasets/pci-ml-26/n100_t0.2_s0.01_p0/test.csv` | Data uji hasil bagian 2. |
+| `datasets/pci-ml-26/n100_t0.2_s0.01_p0/meta.json` | Seed, parameter split, dan daftar fitur hasil bagian 2. |
+| `models/pci-ml-26_n100_t0.2_s0.01_p0/repeated_cv/folds.csv` | Tabel audit pembagian fold untuk semua repeat. |
+| `models/pci-ml-26_n100_t0.2_s0.01_p0/repeated_cv/(rf, xgb, atau ann)/tuned_params.json` | Hasil bagian 3: parameter terbaik dan skor tuning tiap model. |
+| `models/pci-ml-26_n100_t0.2_s0.01_p0/repeated_cv/(rf, xgb, atau ann)/oof_repeat_01.csv s.d. oof_repeat_10.csv` | Prediksi out-of-fold per repeat. |
+| `models/pci-ml-26_n100_t0.2_s0.01_p0/repeated_cv/(rf, xgb, atau ann)/repeats.csv` | Metrik per repeat. |
+| `models/pci-ml-26_n100_t0.2_s0.01_p0/repeated_cv/(rf, xgb, atau ann)/summary.json` | Ringkasan lengkap tiap model. |
+| `models/pci-ml-26_n100_t0.2_s0.01_p0/repeated_cv/summary.json` | Hasil bagian 6: model terpilih, standard error, batas 1-SE, peringkat, dan skor uji tiap model. |
+| `models/pci-ml-26_n100_t0.2_s0.01_p0/pci-ml-26_rf.joblib` | Model final RF hasil bagian 5. |
+| `models/pci-ml-26_n100_t0.2_s0.01_p0/pci-ml-26_xgb.ubj` | Model final XGBoost hasil bagian 5. |
+| `models/pci-ml-26_n100_t0.2_s0.01_p0/pci-ml-26_ann.pt` | Model final ANN hasil bagian 5. |
+| `outputs/pci-ml-26_n100_t0.2_s0.01_p0/predictions/` | Prediksi data uji per model. |
+| `outputs/pci-ml-26_n100_t0.2_s0.01_p0/figures/` | Grafik distribusi kerusakan, performa repeated CV per model, dan grafik SHAP. |
+| `outputs/pci-ml-26_n100_t0.2_s0.01_p0/shap/` | Seluruh keluaran numerik bagian 7. |
+
+</div>
 
 ## Perilaku dan Reproduksibilitas
 
