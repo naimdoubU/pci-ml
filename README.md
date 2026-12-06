@@ -1,4 +1,4 @@
-# Prediksi Pavement Condition Index (PCI) Jalan dengan Machine Learning
+# Prediksi Pavement Condition Index (PCI) dengan Machine Learning
 
 Repositori ini berisi pipeline machine learning berbasis data tabular untuk
 memprediksi nilai Pavement Condition Index (PCI) per segmen jalan. Nilai PCI
