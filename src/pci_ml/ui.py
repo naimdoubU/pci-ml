@@ -129,7 +129,7 @@ def repeated_cv_selection_summary(ranked, se, band, tie_break):
 
     tie_text = "tie-break dipakai" if tie_break else "tidak ada tie-break"
     return (
-        f"**Model terbaik: {best_name}** — CV MAE "
+        f"**Model terbaik: {best_name}** | CV MAE "
         f"{best_agg['mae_mean']:.2f} ± "
         f"{best_agg['mae_sd']:.2f}\n\n"
         f"1-SE band {band:.2f} | menang {int(best_agg['wins'])}/{repeats} repeat | "

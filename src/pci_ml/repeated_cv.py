@@ -58,9 +58,18 @@ from pci_ml.xgboost import best_xgb_candidate, make_xgb, save_xgb
 MODEL_NAMES = {"rf": "Random Forest", "xgb": "XGBoost", "ann": "ANN"}
 MODEL_ORDER = ("rf", "xgb", "ann")
 FIGURE_NAMES = {
-    "rf": "03_performa_repeated_cv_rf.png",
-    "xgb": "04_performa_repeated_cv_xgb.png",
-    "ann": "05_performa_repeated_cv_ann.png",
+    "rf": {
+        "mae": "03a_mae_per_repeat_rf.png",
+        "oof": "03b_prediksi_oof_rf.png",
+    },
+    "xgb": {
+        "mae": "04a_mae_per_repeat_xgb.png",
+        "oof": "04b_prediksi_oof_xgb.png",
+    },
+    "ann": {
+        "mae": "05a_mae_per_repeat_ann.png",
+        "oof": "05b_prediksi_oof_ann.png",
+    },
 }
 
 DEFAULT_SPLIT_PARAMS = {
@@ -282,8 +291,14 @@ def run_model_stage(model, dataset, params, folds_n=5, repeats_n=10, seed=42,
 
     summary_path = repeated_cv_model_summary_path(model, dataset, params)
     final_model = model_path(model, dataset, params)
-    figure = figure_path(FIGURE_NAMES[model], dataset, params)
-    if summary_path.exists() and final_model.exists() and figure.exists():
+    figure_mae = figure_path(FIGURE_NAMES[model]["mae"], dataset, params)
+    figure_oof = figure_path(FIGURE_NAMES[model]["oof"], dataset, params)
+    if (
+        summary_path.exists()
+        and final_model.exists()
+        and figure_mae.exists()
+        and figure_oof.exists()
+    ):
         existing = read_json(summary_path)
         if "test" in existing and existing["test"]:
             return existing
@@ -417,7 +432,8 @@ def run_model_stage(model, dataset, params, folds_n=5, repeats_n=10, seed=42,
             "folds": repeated_cv_folds_path(dataset, params).relative_to(ROOT_DIR).as_posix(),
             "repeats": repeated_cv_repeats_path(model, dataset, params).relative_to(ROOT_DIR).as_posix(),
             "summary": summary_path.relative_to(ROOT_DIR).as_posix(),
-            "figure": figure.relative_to(ROOT_DIR).as_posix(),
+            "figure_mae": figure_mae.relative_to(ROOT_DIR).as_posix(),
+            "figure_oof": figure_oof.relative_to(ROOT_DIR).as_posix(),
         },
     }
 
@@ -427,7 +443,8 @@ def run_model_stage(model, dataset, params, folds_n=5, repeats_n=10, seed=42,
         fold_vectors,
         repeat_rows,
         model_name=MODEL_NAMES[model],
-        save_path=figure,
+        save_path_mae=figure_mae,
+        save_path_oof=figure_oof,
     )
 
     print(f"{model}: final fit pada seluruh train")

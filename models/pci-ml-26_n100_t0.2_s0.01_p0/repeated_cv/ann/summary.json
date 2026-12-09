@@ -457,7 +457,8 @@
     "folds": "models/pci-ml-26_n100_t0.2_s0.01_p0/repeated_cv/folds.csv",
     "repeats": "models/pci-ml-26_n100_t0.2_s0.01_p0/repeated_cv/ann/repeats.csv",
     "summary": "models/pci-ml-26_n100_t0.2_s0.01_p0/repeated_cv/ann/summary.json",
-    "figure": "outputs/pci-ml-26_n100_t0.2_s0.01_p0/figures/05_performa_repeated_cv_ann.png"
+    "figure_mae": "outputs/pci-ml-26_n100_t0.2_s0.01_p0/figures/05a_mae_per_repeat_ann.png",
+    "figure_oof": "outputs/pci-ml-26_n100_t0.2_s0.01_p0/figures/05b_prediksi_oof_ann.png"
   },
   "test": {
     "mae": 3.104968259154248,

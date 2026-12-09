@@ -33,30 +33,36 @@ cross-validation.
 
 ## Visualisasi Repeated Stratified Group Cross-Validation
 
-Setiap grafik berikut memuat dua panel. Panel kiri adalah diagram batang
-MAE untuk masing-masing dari 10 repeat, dengan garis putus-putus sebagai
-rata-rata seluruh repeat dan batang berwarna lebih gelap sebagai repeat
-dengan MAE median. Panel kanan adalah scatter plot prediksi out-of-fold
-untuk repeat median terhadap nilai aktual, diwarnai per fold, dengan garis
-ideal y = ŷ sebagai pembanding.
+Setiap model divisualisasikan dalam dua grafik terpisah. Grafik pertama
+adalah diagram batang MAE untuk masing-masing dari 10 repeat, dengan garis
+putus-putus sebagai rata-rata seluruh repeat dan batang berwarna lebih gelap
+sebagai repeat dengan MAE median. Grafik kedua adalah scatter plot prediksi
+out-of-fold untuk repeat median terhadap nilai aktual, diwarnai per fold,
+dengan garis ideal y = ŷ sebagai pembanding.
 
 Model RF memiliki MAE per repeat tertinggi di antara ketiga model, dengan
 sebaran terpadat (SD 0.124) namun berada pada tingkat galat yang lebih
 tinggi secara konsisten.
 
-![Grafik performa Repeated Stratified Group Cross-Validation model Random Forest](../outputs/pci-ml-26_n100_t0.2_s0.01_p0/figures/03_performa_repeated_cv_rf.png)
+![Diagram batang MAE per repeat model Random Forest](../outputs/pci-ml-26_n100_t0.2_s0.01_p0/figures/03a_mae_per_repeat_rf.png)
+
+![Scatter plot prediksi OOF repeat median model Random Forest](../outputs/pci-ml-26_n100_t0.2_s0.01_p0/figures/03b_prediksi_oof_rf.png)
 
 Model XGBoost memiliki MAE per repeat terendah pada 9 dari 10 repeat.
 Sebaran MAE antar-repeat adalah 0.179 poin PCI, atau kurang dari 5% dari
 rata-ratanya.
 
-![Grafik performa Repeated Stratified Group Cross-Validation model XGBoost](../outputs/pci-ml-26_n100_t0.2_s0.01_p0/figures/04_performa_repeated_cv_xgb.png)
+![Diagram batang MAE per repeat model XGBoost](../outputs/pci-ml-26_n100_t0.2_s0.01_p0/figures/04a_mae_per_repeat_xgb.png)
+
+![Scatter plot prediksi OOF repeat median model XGBoost](../outputs/pci-ml-26_n100_t0.2_s0.01_p0/figures/04b_prediksi_oof_xgb.png)
 
 Model ANN berada di peringkat kedua dengan rata-rata MAE 5.084, tetapi
 dengan sebaran antar-repeat terbesar (SD 0.411), sehingga kinerjanya
 lebih tidak konsisten antar-repeat dibandingkan dua model lainnya.
 
-![Grafik performa Repeated Stratified Group Cross-Validation model ANN](../outputs/pci-ml-26_n100_t0.2_s0.01_p0/figures/05_performa_repeated_cv_ann.png)
+![Diagram batang MAE per repeat model ANN](../outputs/pci-ml-26_n100_t0.2_s0.01_p0/figures/05a_mae_per_repeat_ann.png)
+
+![Scatter plot prediksi OOF repeat median model ANN](../outputs/pci-ml-26_n100_t0.2_s0.01_p0/figures/05b_prediksi_oof_ann.png)
 
 ## Model Terbaik
 
