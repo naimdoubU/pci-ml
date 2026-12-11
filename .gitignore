@@ -23,6 +23,16 @@ Thumbs.db
 # Secret files
 .env
 
+# Artefak hasil Run All notebook (entry sampingan untuk lampiran)
+notebook_output/
+
+# Lock dan berkas sementara manifest pipeline
+.pipeline.lock
+manifest.json.tmp
+
+# Skrip verifikasi sampingan (bukan bagian pipeline utama)
+sampingan/verify_artifacts.py
+
 # Log pipeline repeated CV
 logs/
 

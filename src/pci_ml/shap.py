@@ -44,6 +44,21 @@ ENGINEERED_EXPORT_COLUMNS = [
 ]
 
 
+def shap_artifact_paths(dataset, params, model_key):
+    """Satu-satunya definisi path artefak SHAP untuk satu model."""
+    stem = Path(dataset).stem
+    shap_dir = shap_output_dir(dataset, params)
+    return {
+        "values": shap_dir / f"{stem}_{model_key}_shap_values.csv",
+        "type_ranking": shap_dir / f"{stem}_{model_key}_shap_distress_type_ranking.csv",
+        "engineered_ranking": shap_dir / f"{stem}_{model_key}_shap_engineered_ranking.csv",
+        "meta": shap_dir / f"{stem}_{model_key}_shap_meta.json",
+        "type_plot": figure_path(
+            f"06_shap_distress_type_importance_{model_key}.png", dataset, params
+        ),
+    }
+
+
 class _AnnPciModel(torch.nn.Module):
     def __init__(self, model):
         super().__init__()
@@ -284,7 +299,7 @@ def _finish_figure(fig, save_path, show):
         plt.close(fig)
 
 
-def plot_distress_type_importance(table, model_name, baseline_pci, save_path=None, show=True):
+def plot_distress_type_importance(table, model_name, baseline_pci, save_path=None, show=False):
     data = table.iloc[::-1]
     values = data["mean_abs_shap"]
     labels = [f"{int(rank)}. {name}" for rank, name in zip(data["rank"], data["distress_type"])]
@@ -308,21 +323,9 @@ def plot_distress_type_importance(table, model_name, baseline_pci, save_path=Non
 
 
 def save_shap_outputs(result, type_ranking, values_table, dataset, params, engineered=None):
-    stem = Path(dataset).stem
-    shap_dir = shap_output_dir(dataset, params)
-    model_key = result["model_key"]
-    paths = {
-        "values": shap_dir / f"{stem}_{model_key}_shap_values.csv",
-        "type_ranking": shap_dir / f"{stem}_{model_key}_shap_distress_type_ranking.csv",
-        "meta": shap_dir / f"{stem}_{model_key}_shap_meta.json",
-        "type_plot": figure_path(
-            f"06_shap_distress_type_importance_{model_key}.png", dataset, params
-        ),
-    }
-    if engineered is not None:
-        paths["engineered_ranking"] = (
-            shap_dir / f"{stem}_{model_key}_shap_engineered_ranking.csv"
-        )
+    paths = shap_artifact_paths(dataset, params, result["model_key"])
+    if engineered is None:
+        paths.pop("engineered_ranking", None)
 
     meta = {
         "format_version": 3,
@@ -387,4 +390,10 @@ def save_shap_outputs(result, type_ranking, values_table, dataset, params, engin
         )
     with open(paths["meta"], "w", encoding="utf-8") as file:
         json.dump(meta, file, indent=2, ensure_ascii=False, default=str)
+
+    # Gambar 06 kini menjadi bagian dari stage SHAP, bukan hanya notebook.
+    plot_distress_type_importance(
+        type_ranking, result["model"], result["baseline_pci"],
+        save_path=paths["type_plot"], show=False,
+    )
     return paths

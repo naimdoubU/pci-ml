@@ -1,0 +1,85 @@
+{
+  "artifacts": {
+    "split": {
+      "datasets/pci-ml-26/n100_t0.2_s0.01_p0/train.csv": "c8374307bccad8709a3a052c94347b0498713a5a3cee871938a4b12c6e21f0ef",
+      "datasets/pci-ml-26/n100_t0.2_s0.01_p0/test.csv": "f5009ae5582769236bb61c8221a70e392a2cc459e71cacd59b819a4db7c711ad",
+      "datasets/pci-ml-26/n100_t0.2_s0.01_p0/meta.json": "b06235b7948d49357efae2ba6969a0cb9555a87ef8cbdb53e51e3a6f9b11c7cd",
+      "outputs/pci-ml-26_n100_t0.2_s0.01_p0/figures/01_distribusi_jenis_kerusakan.png": "7f4c5a1a9dc32eac7da2a60e1aad2c5aabfa183ad261361702701dcede25a678"
+    },
+    "rf": {
+      "models/pci-ml-26_n100_t0.2_s0.01_p0/repeated_cv/folds.csv": "1f40e08c3ed1bfe36ad1e10b608f700b1ae06e0cc45a13d1e90de49147697d54",
+      "models/pci-ml-26_n100_t0.2_s0.01_p0/repeated_cv/rf/tuned_params.json": "356716410226332b12b165a4d6d077b40e0f5305794ee56433e14aeb20e499b3",
+      "models/pci-ml-26_n100_t0.2_s0.01_p0/repeated_cv/rf/oof_repeat_01.csv": "4e9a549b51512f901224efc355fe84e9f638c99afbdf649372d7c2d2ab0e98b8",
+      "models/pci-ml-26_n100_t0.2_s0.01_p0/repeated_cv/rf/oof_repeat_02.csv": "58e9e1bd61b1cfd36f48824df1e33755cca493184298f71dcf623a7de6b94af4",
+      "models/pci-ml-26_n100_t0.2_s0.01_p0/repeated_cv/rf/oof_repeat_03.csv": "cd66526ea9a52d09010d931ea408c86bd495f303d93d5b31c3a81187121428cb",
+      "models/pci-ml-26_n100_t0.2_s0.01_p0/repeated_cv/rf/oof_repeat_04.csv": "ce922003d931de4e3fbd8d37022d939f305086e71428aa7fdaf3f02918a74fc2",
+      "models/pci-ml-26_n100_t0.2_s0.01_p0/repeated_cv/rf/oof_repeat_05.csv": "55259bb7d2ddddbd200471b7b731d8ab2767fef0df91fb1d6e51d87e8cb96087",
+      "models/pci-ml-26_n100_t0.2_s0.01_p0/repeated_cv/rf/oof_repeat_06.csv": "e373385116f098e7f369c4d7e1f46518fa3459bcd77931fedfbcc4e9ce3ba007",
+      "models/pci-ml-26_n100_t0.2_s0.01_p0/repeated_cv/rf/oof_repeat_07.csv": "5b94917c892801232c7bdaf467c3e02d901796e0024af0af8cd909760968eb66",
+      "models/pci-ml-26_n100_t0.2_s0.01_p0/repeated_cv/rf/oof_repeat_08.csv": "78bd95806b508631aae86d1a4b40a07f0a990225e1aba3599f9d85195a1ad96f",
+      "models/pci-ml-26_n100_t0.2_s0.01_p0/repeated_cv/rf/oof_repeat_09.csv": "8c2d459996c1aba9541823ed3e2986dacac7d136bb8705de5f5bcfde5fd51592",
+      "models/pci-ml-26_n100_t0.2_s0.01_p0/repeated_cv/rf/oof_repeat_10.csv": "d0d91eec23a1611b1e956ceca89713bdec5486102e9dc6012ef592262fa0856b",
+      "models/pci-ml-26_n100_t0.2_s0.01_p0/repeated_cv/rf/repeats.csv": "0d69fc99f7060cb1f4399534c164bdae5a2dfc3e682363594776c2d78df88764",
+      "models/pci-ml-26_n100_t0.2_s0.01_p0/repeated_cv/rf/summary.json": "027c4a012015fe273c9a2b4f2309a3a07d32fa73435389a3109b50b4e133c3c7",
+      "models/pci-ml-26_n100_t0.2_s0.01_p0/pci-ml-26_rf.joblib": "3c7f0ecc651b04bccb936f3a335c289455e3ce45745dfbbdca48222d662d4782",
+      "outputs/pci-ml-26_n100_t0.2_s0.01_p0/predictions/pci-ml-26_rf_test_predictions.csv": "aa41204da239f103cfc9a3bce7dae5b79aa2941bb3e09ec757d46146e11e68dd",
+      "outputs/pci-ml-26_n100_t0.2_s0.01_p0/figures/03a_mae_per_repeat_rf.png": "419e0033c80abc0171b8fa61160a74bdb134e1483e072e0b87a3b7458983b7d9",
+      "outputs/pci-ml-26_n100_t0.2_s0.01_p0/figures/03b_prediksi_oof_rf.png": "9ae7a6074473da994ecbaa99a65c416fb0c2f1ff3fa19d3e46768b8c7cd6df0a"
+    },
+    "xgb": {
+      "models/pci-ml-26_n100_t0.2_s0.01_p0/repeated_cv/folds.csv": "1f40e08c3ed1bfe36ad1e10b608f700b1ae06e0cc45a13d1e90de49147697d54",
+      "models/pci-ml-26_n100_t0.2_s0.01_p0/repeated_cv/xgb/tuned_params.json": "1798f1671ec024e28bd9994da6ec64fefdc7482aff485622760486514403e798",
+      "models/pci-ml-26_n100_t0.2_s0.01_p0/repeated_cv/xgb/oof_repeat_01.csv": "b23c25d63801bc02bf59092af0dddd7b3e9a4661eca69c2baa04d46c6ce37761",
+      "models/pci-ml-26_n100_t0.2_s0.01_p0/repeated_cv/xgb/oof_repeat_02.csv": "83aa8bc305c062d92eed3d0796388b7b6612b9235f521485287fbacc5a3adad8",
+      "models/pci-ml-26_n100_t0.2_s0.01_p0/repeated_cv/xgb/oof_repeat_03.csv": "e47d46a1dfec9e73fc37f66df4569ac2387774e724a3b1fc7f668f7f1aa22ec4",
+      "models/pci-ml-26_n100_t0.2_s0.01_p0/repeated_cv/xgb/oof_repeat_04.csv": "192767b9996ce24d257e86ff41b520fe370520299def83cb276ab363f4f3377a",
+      "models/pci-ml-26_n100_t0.2_s0.01_p0/repeated_cv/xgb/oof_repeat_05.csv": "081f2d1a7f2d224b6eb092c278113c9ac56c948d6191115957085180126ba98b",
+      "models/pci-ml-26_n100_t0.2_s0.01_p0/repeated_cv/xgb/oof_repeat_06.csv": "6027e1dccb3bd450f44464c676be99117c4c5360641e0786234b103223d68329",
+      "models/pci-ml-26_n100_t0.2_s0.01_p0/repeated_cv/xgb/oof_repeat_07.csv": "ba54cf45b849d552b1c45c1c441a649ba1f149df41c7986e47e7c787cf91615b",
+      "models/pci-ml-26_n100_t0.2_s0.01_p0/repeated_cv/xgb/oof_repeat_08.csv": "cdc64530352bea274ac1c4267fa44cce3632911b7fcbbfe6670063422350e948",
+      "models/pci-ml-26_n100_t0.2_s0.01_p0/repeated_cv/xgb/oof_repeat_09.csv": "06eaf394d3c6ee06c9a7f546d5fe44f7a264e52d1247642bf98eb4cb82490013",
+      "models/pci-ml-26_n100_t0.2_s0.01_p0/repeated_cv/xgb/oof_repeat_10.csv": "2511cc87868b8419e1bdb099a3df7f67284180be7512f30e9d6af7dd0746e637",
+      "models/pci-ml-26_n100_t0.2_s0.01_p0/repeated_cv/xgb/repeats.csv": "557d08b981b9784776d8ad24aaa9ff11b7733a41a9cd6b8c417e1024a3dc3785",
+      "models/pci-ml-26_n100_t0.2_s0.01_p0/repeated_cv/xgb/summary.json": "8bfba078000c219ab79dbdb2fb91dbcbab83491055aac744c08b56e8820c1fb9",
+      "models/pci-ml-26_n100_t0.2_s0.01_p0/pci-ml-26_xgb.ubj": "d958060af764410e33fc1dc13821240a7fd96e97bdd654dc1733bf4060082c7e",
+      "outputs/pci-ml-26_n100_t0.2_s0.01_p0/predictions/pci-ml-26_xgb_test_predictions.csv": "98eeb60e8e86fb4ac86e9467dee67f74d592c766f20060ed0c88c0d1cdc7f1fd",
+      "outputs/pci-ml-26_n100_t0.2_s0.01_p0/figures/04a_mae_per_repeat_xgb.png": "143757f1f4cf337661dcdbd2efdb01c781532ae687fba30d330030673803be9b",
+      "outputs/pci-ml-26_n100_t0.2_s0.01_p0/figures/04b_prediksi_oof_xgb.png": "430d8993c1da34a15a43e7e62615fe6fb95afa2a1703367976daa04ba5481baf"
+    },
+    "ann": {
+      "models/pci-ml-26_n100_t0.2_s0.01_p0/repeated_cv/folds.csv": "1f40e08c3ed1bfe36ad1e10b608f700b1ae06e0cc45a13d1e90de49147697d54",
+      "models/pci-ml-26_n100_t0.2_s0.01_p0/repeated_cv/ann/tuned_params.json": "499d51de903838c57025e0563876db86266645fc4e14a0fd92e735585ba9ccf2",
+      "models/pci-ml-26_n100_t0.2_s0.01_p0/repeated_cv/ann/oof_repeat_01.csv": "bd64746bf2017230c1b161f1aa8795eaa303c21087e825dac0f274a7e7713b3f",
+      "models/pci-ml-26_n100_t0.2_s0.01_p0/repeated_cv/ann/oof_repeat_02.csv": "3ae28f3767900b9bae14f4b74e9b9282450fc51226b8a5f55b63870f42ff94d7",
+      "models/pci-ml-26_n100_t0.2_s0.01_p0/repeated_cv/ann/oof_repeat_03.csv": "3b2f284a95db6df218260ee246e19bd7d45eafc62183269cad3c846f2330927f",
+      "models/pci-ml-26_n100_t0.2_s0.01_p0/repeated_cv/ann/oof_repeat_04.csv": "4cbb7a02d278b8d2c04401d1d59437dfed949b74b9c6aee2c571098b7e830281",
+      "models/pci-ml-26_n100_t0.2_s0.01_p0/repeated_cv/ann/oof_repeat_05.csv": "f6bbfbe8288ead1ba657d3bfffa7fa75ab2f296595db234dcd18bfc5a4244c2b",
+      "models/pci-ml-26_n100_t0.2_s0.01_p0/repeated_cv/ann/oof_repeat_06.csv": "8664b3a659c767b75d91fe49cb64d4996c9f079a99e78e2b973420d3d2b0cfc8",
+      "models/pci-ml-26_n100_t0.2_s0.01_p0/repeated_cv/ann/oof_repeat_07.csv": "c73e3be57d6c404eb84ee8090bd93bd0e48e08cfe15c3a26abf534f7f8169635",
+      "models/pci-ml-26_n100_t0.2_s0.01_p0/repeated_cv/ann/oof_repeat_08.csv": "4be43c7daa42dd2d737a164428f159866306bbcb1fa37b773d53efc2918a0362",
+      "models/pci-ml-26_n100_t0.2_s0.01_p0/repeated_cv/ann/oof_repeat_09.csv": "22e14e7fb3f973497c1f3749e83d2cd3858d28842658519d2beb9f01e6333c7d",
+      "models/pci-ml-26_n100_t0.2_s0.01_p0/repeated_cv/ann/oof_repeat_10.csv": "4f21ee7e840706674046636e20cc01be8234439edc8c805666e7bf4b0da6fc5a",
+      "models/pci-ml-26_n100_t0.2_s0.01_p0/repeated_cv/ann/repeats.csv": "ac9aff1679411da25b51b30ad276a4da561f13085d827ecd4e4d6ead8d4e1fd0",
+      "models/pci-ml-26_n100_t0.2_s0.01_p0/repeated_cv/ann/summary.json": "9bbc6bd03260a7e39dd95a275f88ae77f5bb0eb2b5b6c1dba5fee8de11cc42d3",
+      "models/pci-ml-26_n100_t0.2_s0.01_p0/pci-ml-26_ann.pt": "3f7d6f15419ace7acc51498d908b5c3056d3b90cb1217a982517a5e23f0039fd",
+      "outputs/pci-ml-26_n100_t0.2_s0.01_p0/predictions/pci-ml-26_ann_test_predictions.csv": "d30055254de1018b45927b7212cca30868a275844c85792d5517b97abfbf20f8",
+      "outputs/pci-ml-26_n100_t0.2_s0.01_p0/figures/05a_mae_per_repeat_ann.png": "2b021b59f1425a18ff7ee309ad408f79d794a427bacefa51c6a1878bf1c5f4ae",
+      "outputs/pci-ml-26_n100_t0.2_s0.01_p0/figures/05b_prediksi_oof_ann.png": "7c8e609224eefbfc0e943f7c1c953fa73fb056e0840bee894bb91b295f9962e3"
+    },
+    "compare": {
+      "models/pci-ml-26_n100_t0.2_s0.01_p0/repeated_cv/summary.json": "da157205538528f9060eb235e03e28a2847343d37a056f2631b31c0ad926068e"
+    },
+    "shap": {
+      "outputs/pci-ml-26_n100_t0.2_s0.01_p0/shap/pci-ml-26_xgb_shap_values.csv": "b3b5ff6f0e5329c6ff565457869a308f27cbbdeeede5c32fd7369846921502da",
+      "outputs/pci-ml-26_n100_t0.2_s0.01_p0/shap/pci-ml-26_xgb_shap_distress_type_ranking.csv": "017f60f09b0fe51d480cbbfdeea787ec0bbaa697a7d301a6244bf7760b496284",
+      "outputs/pci-ml-26_n100_t0.2_s0.01_p0/shap/pci-ml-26_xgb_shap_engineered_ranking.csv": "f9530ade64e3be071bc1a3d2b102bb759dae97cd14dd1932e8f90931f7eb98a3",
+      "outputs/pci-ml-26_n100_t0.2_s0.01_p0/shap/pci-ml-26_xgb_shap_meta.json": "a37ce7cc4a29c60fcde357a962c61ef7b3ba36d810b424cd629bd26680eb5f79",
+      "outputs/pci-ml-26_n100_t0.2_s0.01_p0/figures/06_shap_distress_type_importance_xgb.png": "61245eb14f337f0a64b13d27cac574e0eb8d5948c2daca9c06cc6abc48cf0cf4"
+    }
+  },
+  "pipeline_version": 1,
+  "tag": "n100_t0.2_s0.01_p0",
+  "config_hash": "fb596a882e6425dddf3e2c1314ddcd00ff9655293a1dc15ad5f0e7bc654ae240",
+  "dataset_sha256": "a2bcde995c36f75aac46ac9c17df5dca91211159bff777914bb61fe2cb4caef0",
+  "updated_at": "2026-12-12 | 05:45:16"
+}

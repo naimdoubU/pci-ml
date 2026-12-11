@@ -5,7 +5,10 @@ import pandas as pd
 from sklearn.model_selection import GroupShuffleSplit
 from pathlib import Path
 
-data_dir = Path(__file__).resolve().parents[2] / "datasets"
+from pci_ml.roots import RUN_DATA_DIR, SOURCE_DATA_DIR
+
+data_dir = RUN_DATA_DIR
+source_data_dir = SOURCE_DATA_DIR
 PCI, ROAD_ID, AREA = "PCI", "ROAD_ID", "SEGMENT_AREA"
 METADATA = ["ROAD_NAME", "SEGMENT_ID"]
 
@@ -13,7 +16,7 @@ LEVEL_SUFFIXES = {"TOTAL_L": "_L", "TOTAL_M": "_M", "TOTAL_H": "_H"}
 ENGINEERED_FEATURES = ["TOTAL_DENSITY", *LEVEL_SUFFIXES]
 
 def load_data(filename):
-    path = os.path.join(data_dir, filename)
+    path = os.path.join(source_data_dir, filename)
     return pd.read_excel(path)
 
 def clean_data(df):

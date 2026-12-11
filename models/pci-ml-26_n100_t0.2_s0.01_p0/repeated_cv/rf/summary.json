@@ -450,5 +450,5 @@
     "r2": 0.936612471321808
   },
   "final_model_path": "models/pci-ml-26_n100_t0.2_s0.01_p0/pci-ml-26_rf.joblib",
-  "final_fit_seconds": 1.578334999998333
+  "final_fit_seconds": 3.295668199993088
 }

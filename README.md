@@ -35,29 +35,38 @@ entry point tersebut.
 Pipeline lengkap (split, tuning, Repeated CV, final fit, perbandingan
 model, dan SHAP) dijalankan dengan satu perintah:
 
+    uv run pci-ml
 
+CLI tidak menerima argumen tahap. Ia memeriksa artefak memakai
+`manifest.json` dan fingerprint (`config_hash`, `PIPELINE_VERSION`,
+`dataset_sha256`), lalu:
 
-    uv run pci-ml --stage all
-
-Opsi --stage menerima empat nilai:
-
-| Nilai | Perilaku |
+| Status | Perilaku |
 |---|---|
-| --stage all (default) | Seluruh tahap secara berurutan |
-| --stage split | Hanya membuat atau memuat pembagian latih/uji |
-| --stage models | Tuning, Repeated CV, final fit, dan perbandingan model |
-| --stage shap | Hanya interpretasi SHAP untuk model terpilih |
+| lengkap | Print "artefak sudah ada"; tidak ada stage dijalankan |
+| sebagian | Jalankan hanya stage yang tidak lengkap |
+| tidak ada | Jalankan end-to-end: split -> rf -> xgb -> ann -> compare -> shap |
+| konfigurasi berubah | Sama seperti tidak ada artefak, plus artefak stale dibersihkan |
+
+File `.pipeline.lock` mencegah dua proses CLI menulis artefak secara
+bersamaan. Manifest ditulis terakhir setelah setiap stage, sehingga crash di
+tengah stage akan terdeteksi lewat perbandingan hash pada run berikutnya.
 
 Model yang diproses dipilih melalui `--models` (*default* `rf,xgb,ann`; dapat diisi satu model, misalnya `--models xgb`). Opsi pendukung lainnya mencakup `--dataset` (*default* `pci-ml-26.xlsx`), `--folds 5`, `--repeats 10`, `--seed 42`, `--threads 1`, `--tune-iter 20`, serta parameter *split* (`--n-seed`, `--test-size`, `--share-tol`, dan `--pci-min`). Nilai *default* seluruh opsi tercantum pada bagian Konfigurasi Utama di [`docs/pipeline.md`](docs/pipeline.md).
 
 ### Entry Point 2: Notebook
 
 Berkas pci-ml-26.ipynb memuat pipeline dalam bentuk sel yang berurutan.
-Notebook dijalankan memakai fitur Run All dengan kernel dari lingkungan
-proyek (Python 3.12). Setiap sel tahap memeriksa keberadaan artefak
-hasilnya terlebih dahulu: artefak yang sudah ada dimuat dan ditampilkan,
-sedangkan artefak yang belum ada dibuat oleh fungsi tahap yang sama persis
-dengan yang dipakai CLI, lalu disimpan dan ditampilkan.
+Notebook adalah entry sampingan untuk menghasilkan lampiran yang bisa
+dicetak. Sel konfigurasi mengarahkan `PCI_ML_RUN_ROOT` ke
+`notebook_output/`, lalu setiap sel tahap memanggil langsung `ensure_split`,
+`run_model_stage`, `compare_stage`, dan `shap_stage` — fungsi yang sama
+persis dengan yang dipakai CLI. Seluruh artefak notebook masuk ke
+`notebook_output/` yang diabaikan git, sehingga tidak pernah menimpa
+artefak CLI atau memicu `mismatch`. Dataset mentah tetap dibaca dari
+`datasets/`. Restart kernel sebelum Run All agar root dibaca sejak import
+pertama. Run All dari kondisi kosong menghasilkan artefak yang secara
+numerik identik dengan `uv run pci-ml`.
 
 ## Struktur Proyek
 
@@ -79,7 +88,8 @@ dengan yang dipakai CLI, lalu disimpan dan ditampilkan.
     │   ├── pci-ml-26_ann.pt       Model final ANN
     │   └── repeated_cv/           Artefak Repeated CV, tuning, dan ringkasan
     ├── outputs/pci-ml-26_n100_t0.2_s0.01_p0/
-    │   ├── figures/               Grafik distribusi, performa CV, dan SHAP
+    │   ├── manifest.json          Fingerprint + hash seluruh artefak
+    │   ├── figures/               Grafik distribusi (01), performa CV (03-05), dan SHAP (06)
     │   ├── predictions/           Prediksi data uji per model (CSV)
     │   └── shap/                  Nilai dan peringkat SHAP (CSV dan JSON)
     ├── src/pci_ml/
@@ -92,8 +102,10 @@ dengan yang dipakai CLI, lalu disimpan dan ditampilkan.
     │   ├── shap.py                Perhitungan dan penyimpanan nilai SHAP
     │   ├── plots.py               Grafik distribusi dan performa CV
     │   ├── paths.py               Konstruksi seluruh path artefak
-    │   └── ui.py                  Tabel HTML dan tampilan notebook
+    │   ├── ui.py                  Tabel HTML dan tampilan notebook
+    │   └── roots.py               Pemisahan SOURCE_ROOT dan RUN_ROOT
     ├── pci-ml-26.ipynb            Notebook eksekusi pipeline per tahap
+    ├── notebook_output/           RUN_ROOT pribadi notebook (diabaikan git)
     ├── pyproject.toml             Metadata proyek dan daftar dependensi
     ├── .python-version            Versi Python yang dipatok (3.12.16)
     └── uv.lock                    Resolusi dependensi terkunci

@@ -10,7 +10,7 @@ import seaborn as sns
 from pci_ml.cv import score_prediction
 
 # Plot distribusi kerusakan pada data train dan test
-def plot_data_dist(train_df, test_df, features, save_path=None, show=True):
+def plot_data_dist(train_df, test_df, features, save_path=None, show=False):
   sevs = ['L', 'M', 'H', 'No Severity']
   labels = ['Low (L)', 'Medium (M)', 'High (H)', 'No Severity']
   colors = ['#a1c9f4', '#6ca6cd', '#3b7ea1', sns.color_palette('pastel')[1]]

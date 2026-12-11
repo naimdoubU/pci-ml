@@ -1,16 +1,32 @@
 from pathlib import Path
 
 from pci_ml.data import DataSplit
+from pci_ml.roots import (
+    RUN_DATA_DIR,
+    RUN_MODELS_DIR,
+    RUN_OUTPUTS_DIR,
+    RUN_ROOT,
+    SOURCE_DATA_DIR,
+)
 
-ROOT_DIR = Path(__file__).resolve().parents[2]
-OUTPUTS_DIR = ROOT_DIR / "outputs"
-models_dir = ROOT_DIR / "models"
+ROOT_DIR = RUN_ROOT
+OUTPUTS_DIR = RUN_OUTPUTS_DIR
+models_dir = RUN_MODELS_DIR
 
 MODEL_SUFFIX = {"rf": ".joblib", "xgb": ".ubj", "ann": ".pt"}
 
 
 def dataset_stem(filename):
     return Path(filename).stem
+
+
+def source_dataset_path(filename):
+    """Dataset mentah selalu dibaca dari SOURCE_ROOT, bukan RUN_ROOT."""
+    return SOURCE_DATA_DIR / filename
+
+
+def split_output_dir(filename, params):
+    return RUN_DATA_DIR / dataset_stem(filename) / split_tag(params)
 
 
 def split_tag(params):
@@ -27,6 +43,18 @@ def output_dir(kind, filename, params):
 
 def figure_path(name, filename, params):
     return output_dir("figures", filename, params) / name
+
+
+def manifest_path(filename, params):
+    return run_output_dir(filename, params) / "manifest.json"
+
+
+def pipeline_lock_path(filename, params):
+    return run_output_dir(filename, params) / ".pipeline.lock"
+
+
+def distribution_figure_path(filename, params):
+    return figure_path("01_distribusi_jenis_kerusakan.png", filename, params)
 
 
 def test_predictions_dir(filename, params):
@@ -54,14 +82,6 @@ def repeated_cv_root(filename, params):
     return model_dir(filename, params) / "repeated_cv"
 
 
-def repeated_cv_config_path(filename, params):
-    return repeated_cv_root(filename, params) / "config.json"
-
-
-def repeated_cv_state_path(filename, params):
-    return repeated_cv_root(filename, params) / "state.json"
-
-
 def repeated_cv_summary_path(filename, params):
     return repeated_cv_root(filename, params) / "summary.json"
 
@@ -72,10 +92,6 @@ def repeated_cv_folds_path(filename, params):
 
 def repeated_cv_model_dir(model, filename, params):
     return repeated_cv_root(filename, params) / model
-
-
-def repeated_cv_model_folds_path(model, filename, params):
-    return repeated_cv_model_dir(model, filename, params) / "folds.csv"
 
 
 def repeated_cv_model_summary_path(model, filename, params):

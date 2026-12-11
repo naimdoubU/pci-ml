@@ -1,7 +1,7 @@
 {
   "model": "xgb",
   "name": "XGBoost",
-  "wins": 9,
+  "wins": 0,
   "protocol": {
     "folds": 5,
     "repeats": 10,
@@ -83,7 +83,7 @@
     "rmse_sd": 0.23112262410303025,
     "r2_mean": 0.9067336160639277,
     "r2_sd": 0.005930083061609397,
-    "wins": 9
+    "wins": 0
   },
   "repeats": [
     {
@@ -461,5 +461,5 @@
     "r2": 0.9604139908756735
   },
   "final_model_path": "models/pci-ml-26_n100_t0.2_s0.01_p0/pci-ml-26_xgb.ubj",
-  "final_fit_seconds": 0.5503644999989774
+  "final_fit_seconds": 0.6268523000035202
 }
