@@ -102,7 +102,7 @@ Dua jenis kerusakan pertama, GATOR_CRACK dan POTHOLES, menyumbangkan
 80,6% dari total kontribusi yang diatribusikan per jenis kerusakan.
 Ketiga jenis berikutnya masing-masing berada jauh di bawahnya, pada
 kisaran 3% sampai 5%. Di luar lima besar, jenis dengan arah positif
-berikutnya adalah EDGE_CRACK, RAVELLING, dan POLISH_AGG.
+berikutnya adalah EDGE_CRACK, RAVELING, dan POLISH_AGG.
 
 ![Grafik kontribusi SHAP per jenis kerusakan pada model XGBoost](../outputs/pci-ml-26_n100_t0.2_s0.01_p0/figures/06_shap_distress_type_importance_xgb.png)
 

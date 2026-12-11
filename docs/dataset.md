@@ -195,7 +195,7 @@ memiliki satu kolom tanpa tingkatan. Konvensi nama kolom adalah
 | 16 | SHOVING | _L, _M, _H |
 | 17 | SLIPPAGE_CRACK | _L, _M, _H |
 | 18 | SWELL | _L, _M, _H |
-| 19 | RAVELLING | _L, _M, _H |
+| 19 | RAVELING | _L, _M, _H |
 
 </div>
 
@@ -236,7 +236,7 @@ studi PCI.
 
 13. Hardiatman, D. (2016). *Analisis kondisi kerusakan jalan pada lapis permukaan menggunakan metode Pavement Condition Index (PCI): Studi kasus Ruas Jalan Goa Selarong, Guwosari, Bantul Yogyakarta*. Universitas Muhammadiyah Yogyakarta. https://repository.umy.ac.id/handle/123456789/7178
 
-14. Kurniawan, R. (2015). *Analisa kondisi kerusakan jalan pada lapis permukaan menggunakan metode Pavement Condition Index (PCI)*. Universitas Muhammadiyah Yogyakarta. https://repository.umy.ac.id/handle/123456789/7200
+14. Kurniawan, R. (2016). *Analisa kondisi kerusakan jalan pada lapis permukaan menggunakan metode Pavement Condition Index (PCI)*. Universitas Muhammadiyah Yogyakarta. https://repository.umy.ac.id/handle/123456789/7200
 
 15. Lamadi, F. S. (2019). *Analisis tingkat kerusakan pada lapis permukaan menggunakan metode Pavement Condition Index (PCI)*. Universitas Muhammadiyah Yogyakarta. https://repository.umy.ac.id/handle/123456789/28860
 

@@ -61,9 +61,9 @@
     "SWELL_L",
     "SWELL_M",
     "SWELL_H",
-    "RAVELLING_L",
-    "RAVELLING_M",
-    "RAVELLING_H",
+    "RAVELING_L",
+    "RAVELING_M",
+    "RAVELING_H",
     "TOTAL_DENSITY",
     "TOTAL_L",
     "TOTAL_M",
@@ -71,5 +71,5 @@
   ],
   "n_train": 939,
   "n_test": 238,
-  "created_at": "2026-12-06 | 02:00:17"
+  "created_at": "2026-12-12 | 01:09:25"
 }
