@@ -2,14 +2,17 @@
 
 Fungsi stage di modul ini dipakai bersama oleh CLI dan notebook.
 
-- CLI (`main`): selalu menjalankan seluruh stage dan menimpa artefak untuk
-  config yang sama persis (folder `outputs/<dataset>/<split_tag>/<cv_tag>/`).
+- CLI (`main`): bila seluruh artefak sudah lengkap, berhenti tanpa menjalankan
+  stage. Bila sebagian artefak hilang, hanya stage yang belum lengkap yang
+  dijalankan lewat `ensure_stage` (artefak hilirnya ikut diperbarui bila perlu).
+  `--force` menimpa seluruh artefak konfigurasi tersebut dari awal.
 - Notebook (`ensure_stage`): bila artefak sebuah stage sudah lengkap di disk
   maka hanya di-load, jika tidak stage dijalankan.
 
 Konsistensi config antara CLI, notebook, dan output adalah tanggung jawab user.
 
     uv run pci-ml
+    uv run pci-ml --force
     uv run python -m pci_ml.repeated_cv
 """
 
@@ -834,8 +837,8 @@ def _invalidate_downstream(stage, config):
         shutil.rmtree(shap_output_dir(config), ignore_errors=True)
 
 
-def ensure_stage(stage, config):
-    """Pintu tunggal notebook: load bila artefak stage lengkap, jika tidak jalankan."""
+def ensure_stage(stage, config, show_summary=False):
+    """Pintu tunggal notebook/CLI: load bila lengkap, jika tidak jalankan."""
     if stage not in STAGE_ORDER:
         raise ValueError(f"Stage tidak dikenal: {stage}")
 
@@ -851,13 +854,13 @@ def ensure_stage(stage, config):
     acquire_lock(config)
     try:
         write_config_metadata(config)
-        return _execute_stage(stage, config, show_summary=False)
+        return _execute_stage(stage, config, show_summary=show_summary)
     finally:
         release_lock(config)
 
 
 def run_pipeline(config):
-    """Eksekusi CLI: hapus artefak config ini lalu jalankan semua stage (overwrite)."""
+    """Eksekusi CLI `--force`: hapus artefak config ini lalu jalankan semua stage."""
     shutil.rmtree(cv_root_dir(config), ignore_errors=True)
     acquire_lock(config)
     try:
@@ -883,6 +886,10 @@ def parse_args(argv=None):
     parser.add_argument("--seed", type=int, default=defaults.seed)
     parser.add_argument("--threads", type=int, default=defaults.threads)
     parser.add_argument("--tune-iter", type=int, default=defaults.tune_iter)
+    parser.add_argument(
+        "--force", action="store_true",
+        help="Timpa artefak config ini meski sudah lengkap",
+    )
     return parser.parse_args(argv)
 
 
@@ -903,7 +910,8 @@ def main(argv=None):
     torch.set_num_threads(max(1, config.threads))
 
     out_rel = rel(cv_root_dir(config))
-    print(f"Run  : {config.tag} (overwrite)")
+    mode = "force overwrite" if args.force else "check artifacts"
+    print(f"Run  : {config.tag} ({mode})")
     print(
         f"Cfg  : models={','.join(config.models)} | "
         f"cv={config.folds}x{config.repeats} (stratified-group) | "
@@ -911,12 +919,23 @@ def main(argv=None):
     )
     print(f"Out  : {out_rel}\n")
 
-    if pipeline_lock_path(config).exists():
+    status = check_artifacts(config)
+    if status.status == "busy":
         print("Pipeline sedang berjalan (lock ada).")
         return 1
 
     start = time.perf_counter()
-    run_pipeline(config)
+    if args.force:
+        print("Mode force: menimpa seluruh artefak config ini.")
+        run_pipeline(config)
+    elif status.status == "complete":
+        print(f"Artefak sudah ada: {out_rel}. Tidak ada stage dijalankan.")
+        print("Gunakan --force untuk menimpa.")
+        return 0
+    else:
+        print(f"Artefak {status.status}: jalankan {', '.join(status.pending)}.")
+        for stage in STAGE_ORDER:
+            ensure_stage(stage, config, show_summary=True)
     elapsed = time.perf_counter() - start
     print(f"\nSelesai dalam {elapsed:.1f}s | Artifacts: split/, rf/, xgb/, ann/, shap/")
     return 0

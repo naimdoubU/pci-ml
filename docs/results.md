@@ -4,9 +4,11 @@ Dokumen ini merangkum keluaran akhir eksperimen pada dataset saat ini:
 pembagian latih/uji seed 39 (939 segmen latih, 238 segmen uji), protokol
 Repeated Stratified Group Cross-Validation 5 fold x 10 repeat dengan
 seed 42, dan tiga model RF, XGBoost, dan ANN. Seluruh angka berasal dari
-artefak pada folder models/pci-ml-26_n100_t0.2_s0.01_p0/repeated_cv/ dan
-outputs/pci-ml-26_n100_t0.2_s0.01_p0/, yaitu keluaran yang sama dengan
-yang ditampilkan pada notebook pci-ml-26.ipynb.
+artefak pada folder
+outputs/pci-ml-26/n100_t0.2_s0.01_p0/f5_r10_s42_ti20/ (konfigurasi
+`split_tag` `n100_t0.2_s0.01_p0` dan `cv_tag` `f5_r10_s42_ti20`) serta
+`outputs/pci-ml-26/n100_t0.2_s0.01_p0/split/`, yaitu keluaran yang sama
+dengan yang ditampilkan pada notebook pci-ml.ipynb.
 
 ## Tabel Metrik Evaluasi
 
@@ -44,25 +46,25 @@ Model RF memiliki MAE per repeat tertinggi di antara ketiga model, dengan
 sebaran terpadat (SD 0.124) namun berada pada tingkat galat yang lebih
 tinggi secara konsisten.
 
-![Diagram batang MAE per repeat model Random Forest](../outputs/pci-ml-26_n100_t0.2_s0.01_p0/figures/03a_mae_per_repeat_rf.png)
+![Diagram batang MAE per repeat model Random Forest](../outputs/pci-ml-26/n100_t0.2_s0.01_p0/f5_r10_s42_ti20/rf/03a_mae_per_repeat_rf.png)
 
-![Scatter plot prediksi OOF repeat median model Random Forest](../outputs/pci-ml-26_n100_t0.2_s0.01_p0/figures/03b_prediksi_oof_rf.png)
+![Scatter plot prediksi OOF repeat median model Random Forest](../outputs/pci-ml-26/n100_t0.2_s0.01_p0/f5_r10_s42_ti20/rf/03b_prediksi_oof_rf.png)
 
 Model XGBoost memiliki MAE per repeat terendah pada 9 dari 10 repeat.
 Sebaran MAE antar-repeat adalah 0.179 poin PCI, atau kurang dari 5% dari
 rata-ratanya.
 
-![Diagram batang MAE per repeat model XGBoost](../outputs/pci-ml-26_n100_t0.2_s0.01_p0/figures/04a_mae_per_repeat_xgb.png)
+![Diagram batang MAE per repeat model XGBoost](../outputs/pci-ml-26/n100_t0.2_s0.01_p0/f5_r10_s42_ti20/xgb/04a_mae_per_repeat_xgb.png)
 
-![Scatter plot prediksi OOF repeat median model XGBoost](../outputs/pci-ml-26_n100_t0.2_s0.01_p0/figures/04b_prediksi_oof_xgb.png)
+![Scatter plot prediksi OOF repeat median model XGBoost](../outputs/pci-ml-26/n100_t0.2_s0.01_p0/f5_r10_s42_ti20/xgb/04b_prediksi_oof_xgb.png)
 
 Model ANN berada di peringkat kedua dengan rata-rata MAE 5.084, tetapi
 dengan sebaran antar-repeat terbesar (SD 0.411), sehingga kinerjanya
 lebih tidak konsisten antar-repeat dibandingkan dua model lainnya.
 
-![Diagram batang MAE per repeat model ANN](../outputs/pci-ml-26_n100_t0.2_s0.01_p0/figures/05a_mae_per_repeat_ann.png)
+![Diagram batang MAE per repeat model ANN](../outputs/pci-ml-26/n100_t0.2_s0.01_p0/f5_r10_s42_ti20/ann/05a_mae_per_repeat_ann.png)
 
-![Scatter plot prediksi OOF repeat median model ANN](../outputs/pci-ml-26_n100_t0.2_s0.01_p0/figures/05b_prediksi_oof_ann.png)
+![Scatter plot prediksi OOF repeat median model ANN](../outputs/pci-ml-26/n100_t0.2_s0.01_p0/f5_r10_s42_ti20/ann/05b_prediksi_oof_ann.png)
 
 ## Model Terbaik
 
@@ -82,37 +84,35 @@ keunggulan XGBoost tidak bergantung pada satu pembagian fold tertentu.
 Analisis SHAP diterapkan pada model terpilih (XGBoost) terhadap 238
 segmen data uji menggunakan TreeExplainer, dengan baseline berupa segmen
 tanpa kerusakan yang menghasilkan prediksi 100.20 poin PCI. Kontribusi
-terbesar per jenis kerusakan adalah sebagai berikut. Arah negatif berarti
-keberadaan kerusakan tersebut cenderung menurunkan prediksi PCI, sedangkan
-arah positif berarti sebaliknya, berdasarkan rata-rata nilai SHAP bertanda.
+terbesar per jenis kerusakan adalah sebagai berikut.
 
 <div align="center">
 
-| Peringkat | Jenis kerusakan | Mean absolute SHAP | Kontribusi | Arah |
-|---|---|---|---|---|
-| 1 | GATOR_CRACK | 4.350 | 50,8% | Negatif |
-| 2 | POTHOLES | 2.546 | 29,8% | Negatif |
-| 3 | RUTTING | 0.466 | 5,4% | Negatif |
-| 4 | LT_CRACK | 0.418 | 4,9% | Positif |
-| 5 | PATCHING | 0.278 | 3,3% | Negatif |
+| Peringkat | Jenis kerusakan | Mean absolute SHAP | Kontribusi |
+|---|---|---|---|
+| 1 | GATOR_CRACK | 4.350 | 50,8% |
+| 2 | POTHOLES | 2.546 | 29,8% |
+| 3 | RUTTING | 0.466 | 5,4% |
+| 4 | LT_CRACK | 0.418 | 4,9% |
+| 5 | PATCHING | 0.278 | 3,3% |
 
 </div>
 
 Dua jenis kerusakan pertama, GATOR_CRACK dan POTHOLES, menyumbangkan
 80,6% dari total kontribusi yang diatribusikan per jenis kerusakan.
 Ketiga jenis berikutnya masing-masing berada jauh di bawahnya, pada
-kisaran 3% sampai 5%. Di luar lima besar, jenis dengan arah positif
-berikutnya adalah EDGE_CRACK, RAVELING, dan POLISH_AGG.
+kisaran 3% sampai 5%. Di luar lima besar, jenis berikutnya
+adalah EDGE_CRACK, RAVELING, dan POLISH_AGG.
 
-![Grafik kontribusi SHAP per jenis kerusakan pada model XGBoost](../outputs/pci-ml-26_n100_t0.2_s0.01_p0/figures/06_shap_distress_type_importance_xgb.png)
+![Grafik kontribusi SHAP per jenis kerusakan pada model XGBoost](../outputs/pci-ml-26/n100_t0.2_s0.01_p0/f5_r10_s42_ti20/shap/06_shap_distress_type_importance_xgb.png)
 
 Empat fitur agregat hasil rekayasa dilaporkan terpisah karena nilainya
 merupakan penjumlahan kolom kerusakan mentah. Di antara fitur tersebut
 TOTAL_DENSITY memiliki kontribusi terbesar (mean absolute SHAP 11.131,
 atau 40,7% dari total seluruh fitur), diikuti TOTAL_M (3.538), TOTAL_H
-(3.395), dan TOTAL_L (0.609). Keempatnya berarah negatif, sejalan dengan
+(3.395), dan TOTAL_L (0.609). Keempatnya sejalan dengan
 makna fisiknya: semakin besar total density kerusakan, semakin rendah
 prediksi PCI. Hasil numerik lengkap tersedia pada folder
-outputs/pci-ml-26_n100_t0.2_s0.01_p0/shap/ dalam bentuk berkas nilai SHAP
-per segmen, tabel peringkat jenis kerusakan, tabel peringkat fitur
-agregat, dan metadata JSON.
+outputs/pci-ml-26/n100_t0.2_s0.01_p0/f5_r10_s42_ti20/shap/ dalam bentuk
+berkas nilai SHAP per segmen, tabel peringkat jenis kerusakan, tabel
+peringkat fitur agregat, dan metadata JSON.
