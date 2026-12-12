@@ -84,13 +84,11 @@ def param_table(best_params, search_space, explanations):
 def repeated_cv_metric_line(summary):
     """Satu baris ringkas metrik repeated CV untuk satu model."""
     agg = summary['aggregate']
-    repeats = summary['protocol']['repeats']
     return (
         f"CV MAE {agg['mae_mean']:.2f} ± "
         f"{agg['mae_sd']:.2f} | "
         f"RMSE {agg['rmse_mean']:.2f} | "
-        f"R² {agg['r2_mean']:.3f} | "
-        f"menang {int(agg['wins'])}/{repeats} repeat"
+        f"R² {agg['r2_mean']:.3f}"
     )
 
 
@@ -100,20 +98,22 @@ def repeated_cv_comparison_table(ranked):
     for name, summary in ranked:
         agg = summary['aggregate']
         test = summary['test']
+        repeats = summary['protocol']['repeats']
         rows.append([
             summary['name'],
             f"{agg['mae_mean']:.2f} ± {agg['mae_sd']:.2f}",
             f"{agg['rmse_mean']:.2f}",
             f"{agg['r2_mean']:.3f}",
+            f"{int(agg['wins'])}/{repeats}",
             f"{test['mae']:.2f}",
             f"{test['rmse']:.2f}",
             f"{test['r2']:.3f}",
         ])
 
     return format_table(
-        ["Model", "CV MAE", "CV RMSE", "CV R²", "Test MAE", "Test RMSE", "Test R²"],
+        ["Model", "CV MAE", "CV RMSE", "CV R²", "Menang", "Test MAE", "Test RMSE", "Test R²"],
         rows,
-        aligns=["left", "center", "center", "center", "center", "center", "center"],
+        aligns=["left", "center", "center", "center", "center", "center", "center", "center"],
         bold_rows=[0],
     )
 
