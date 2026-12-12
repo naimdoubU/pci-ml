@@ -9,7 +9,7 @@ adalah *Random Forest* (RF), XGBoost, dan *Artificial Neural Network* (ANN).
 
 ## Prasyarat dan Instalasi
 
-Prasyarat meliputi **Python 3.12** (`3.12.16` pada `.python-version`) dan **uv** (`0.13.x`).
+Prasyarat meliputi **uv** (`0.13.x`) dan **Python 3.12**.
 
 ```bash
 # Windows (PowerShell)
@@ -19,7 +19,7 @@ powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | ie
 curl -LsSf https://astral.sh/uv/install.sh | sh
 ```
 
-Setelah shell dibuka ulang, dependensi proyek dipasang dari folder proyek:
+Setelah terminal ditutup dan dibuka ulang, dependensi proyek dipasang dari folder proyek:
 
     uv sync
 
@@ -34,8 +34,7 @@ model, dan SHAP) dijalankan dengan satu perintah:
 
     uv run pci-ml
 
-Untuk memunculkan daftar argument, jalankan `uv run pci-ml --help`
-
+Untuk memunculkan daftar argument, jalankan `uv run pci-ml --help`\
 Untuk meregenerasi ulang output, jalankan `uv run pci-ml --force`
 
 ### Entry Point 2: Notebook `pci-ml.ipynb`
@@ -57,7 +56,7 @@ Seluruh artefak berada di bawah `outputs/<nama dataset>/<split_tag>/<cv_tag>/`:
 
 ## Struktur Proyek
 
-    .
+    pci-ml
     ├── datasets/                  Data sumber (.xlsx)
     │   ├── MASTER-PCI-ML26.xlsx   Workbook perhitungan PCI (7 sheet, berisi rumus)
     │   └── pci-ml-26.xlsx         Ekspor sheet ML-Input
@@ -68,7 +67,7 @@ Seluruh artefak berada di bawah `outputs/<nama dataset>/<split_tag>/<cv_tag>/`:
     ├── outputs/
     │   └── pci-ml-26/                     <nama dataset>
     │       └── n100_t0.2_s0.01_p0/        <split_tag>
-    │           ├── split/                 train.csv, test.csv, meta.json, figur 01
+    │           ├── split/                 Split dan plot distribusi
     │           └── f5_r10_s42_ti20/       <cv_tag>
     │               ├── config.json        Metadata konfigurasi run
     │               ├── folds.csv          Definisi fold semua repeat
@@ -79,13 +78,13 @@ Seluruh artefak berada di bawah `outputs/<nama dataset>/<split_tag>/<cv_tag>/`:
     │               └── shap/              Outputs hasil interpretasi SHAP
     ├── src/pci_ml/
     │   ├── repeated_cv.py         Fungsi tahap pipeline
-    │   ├── data.py                Pemuatan, pembersihan, density, rekayasa fitur
-    │   ├── cv.py                  Pembuatan fold dan agregasi metrik CV
+    │   ├── data.py                Fungsi persiapan dan pengolahan data
+    │   ├── cv.py                  Fungsi pembantu untuk fold dan CV
     │   ├── random_forest.py       Konstruksi, tuning, simpan/muat RF
-    │   ├── xgboost.py             Konstruksi, tuning, simpan/muat XGBoost
+    │   ├── xgboost.py             Konstruksi, tuning, simpan/muat XGB
     │   ├── ann.py                 Definisi, pelatihan, simpan/muat ANN
-    │   ├── shap.py                Perhitungan dan penyimpanan nilai SHAP
-    │   ├── plots.py               Plot grafik distribusi dan performa CV
+    │   ├── shap.py                Perhitungan nilai SHAP
+    │   ├── plots.py               Grafik distribusi dan performa CV
     │   ├── paths.py               Fungsi path outputs
     │   └── ui.py                  Tabel HTML dan tampilan notebook
     ├── pci-ml.ipynb               Notebook eksekusi pipeline per tahap
