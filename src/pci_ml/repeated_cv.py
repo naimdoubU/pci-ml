@@ -1,17 +1,22 @@
 """Pipeline repeated stratified group CV untuk dataset PCI.
 
-Fungsi stage di modul ini dipakai bersama oleh CLI dan notebook. Keduanya
-memeriksa artefak memakai fingerprint, lalu menjalankan hanya stage yang
-belum lengkap:
+Fungsi stage di modul ini dipakai bersama oleh CLI dan notebook.
+
+- CLI (`main`): selalu menjalankan seluruh stage dan menimpa artefak untuk
+  config yang sama persis (folder `outputs/<dataset>/<split_tag>/<cv_tag>/`).
+- Notebook (`ensure_stage`): bila artefak sebuah stage sudah lengkap di disk
+  maka hanya di-load, jika tidak stage dijalankan.
+
+Konsistensi config antara CLI, notebook, dan output adalah tanggung jawab user.
 
     uv run pci-ml
     uv run python -m pci_ml.repeated_cv
 """
 
 import argparse
-import hashlib
 import json
 import os
+import shutil
 import time
 from dataclasses import dataclass
 from datetime import datetime
@@ -37,22 +42,24 @@ from pci_ml.cv import (
 from pci_ml.data import METADATA, PCI, ROAD_ID, DataSplit, prepare_data
 from pci_ml.paths import (
     ROOT_DIR,
+    config_metadata_path,
+    cv_root_dir,
     distribution_figure_path,
-    figure_path,
-    manifest_path,
+    make_cv_tag,
+    make_split_tag,
+    model_dir,
+    model_figure_path,
     model_path,
     pipeline_lock_path,
     repeated_cv_folds_path,
-    repeated_cv_model_dir,
     repeated_cv_model_summary_path,
     repeated_cv_oof_path,
     repeated_cv_repeats_path,
     repeated_cv_summary_path,
     shap_output_dir,
-    source_dataset_path,
-    split_output_dir,
-    split_tag,
+    split_dir,
     test_predictions_path,
+    tuned_params_path,
 )
 from pci_ml.plots import plot_data_dist, plot_repeated_cv
 from pci_ml.random_forest import best_rf_candidate, make_rf, save_rf
@@ -81,13 +88,6 @@ FIGURE_NAMES = {
         "mae": "05a_mae_per_repeat_ann.png",
         "oof": "05b_prediksi_oof_ann.png",
     },
-}
-
-DEFAULT_SPLIT_PARAMS = {
-    "n_seed": 100,
-    "test_size": 0.2,
-    "share_tol": 0.01,
-    "pci_min": 0,
 }
 
 DEFAULT_SEARCH_SPACES = {
@@ -122,8 +122,6 @@ DEFAULT_SEARCH_SPACES = {
 ANN_EPOCHS = 200
 ANN_PATIENCE = 15
 
-# Naikkan manual setiap kali logika stage atau daftar artefak berubah.
-PIPELINE_VERSION = 1
 STAGE_ORDER = ("split", *MODEL_ORDER, "compare", "shap")
 
 
@@ -134,12 +132,16 @@ class PipelineConfig:
     test_size: float = 0.2
     share_tol: float = 0.01
     pci_min: int = 0
-    models: tuple[str, ...] = ("rf", "xgb", "ann")
     folds: int = 5
     repeats: int = 10
     seed: int = 42
     tune_iter: int = 20
     threads: int = 1
+
+    @property
+    def models(self) -> tuple[str, ...]:
+        # Setiap run selalu mencakup semua model.
+        return MODEL_ORDER
 
     @property
     def split_params(self) -> dict:
@@ -151,48 +153,31 @@ class PipelineConfig:
         }
 
     @property
+    def split_tag(self) -> str:
+        return make_split_tag(
+            int(self.n_seed), float(self.test_size),
+            float(self.share_tol), int(self.pci_min),
+        )
+
+    @property
+    def cv_tag(self) -> str:
+        return make_cv_tag(
+            int(self.folds), int(self.repeats), int(self.seed), int(self.tune_iter),
+        )
+
+    @property
     def tag(self) -> str:
-        return split_tag(self.split_params)
+        return f"{self.split_tag}/{self.cv_tag}"
 
 
 @dataclass(frozen=True)
 class ArtifactStatus:
-    status: str
+    status: str  # busy | absent | partial | complete
     pending: tuple[str, ...]
-    fingerprint: dict
-    manifest: dict | None = None
 
 
 class PipelineBusyError(RuntimeError):
     """Dilempar bila lock pipeline masih ada (CLI/notebook lain berjalan)."""
-
-
-def sha256_file(path) -> str:
-    digest = hashlib.sha256()
-    with open(path, "rb") as handle:
-        for chunk in iter(lambda: handle.read(1 << 20), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
-
-
-def config_fingerprint(config: PipelineConfig) -> dict:
-    payload = {
-        "pipeline_version": PIPELINE_VERSION,
-        "dataset": config.dataset,
-        "dataset_sha256": sha256_file(source_dataset_path(config.dataset)),
-        "n_seed": config.n_seed,
-        "test_size": config.test_size,
-        "share_tol": config.share_tol,
-        "pci_min": config.pci_min,
-        "models": list(config.models),
-        "folds": config.folds,
-        "repeats": config.repeats,
-        "seed": config.seed,
-        "tune_iter": config.tune_iter,
-        "threads": config.threads,
-    }
-    canonical = json.dumps(payload, sort_keys=True, separators=(",", ":"))
-    return {**payload, "config_hash": hashlib.sha256(canonical.encode()).hexdigest()}
 
 
 def now_str():
@@ -211,8 +196,28 @@ def write_json(path, payload):
         json.dump(payload, handle, indent=2, ensure_ascii=False)
 
 
-def save_test_predictions(model, filename, params, predictions, actual, road_info):
-    path = test_predictions_path(model, filename, params)
+def rel(path):
+    return Path(path).relative_to(ROOT_DIR).as_posix()
+
+
+def write_config_metadata(config):
+    write_json(config_metadata_path(config), {
+        "dataset": config.dataset,
+        **config.split_params,
+        "folds": config.folds,
+        "repeats": config.repeats,
+        "seed": config.seed,
+        "tune_iter": config.tune_iter,
+        "threads": config.threads,
+        "models": list(config.models),
+        "split_tag": config.split_tag,
+        "cv_tag": config.cv_tag,
+        "written_at": now_str(),
+    })
+
+
+def save_test_predictions(model, config, predictions, actual, road_info):
+    path = test_predictions_path(model, config)
     path.parent.mkdir(parents=True, exist_ok=True)
 
     table = road_info.copy()
@@ -224,31 +229,22 @@ def save_test_predictions(model, filename, params, predictions, actual, road_inf
     return path
 
 
-def load_repeated_cv_model_summary(model, filename, params):
-    path = repeated_cv_model_summary_path(model, filename, params)
+def load_repeated_cv_model_summary(model, config):
+    path = repeated_cv_model_summary_path(model, config)
     if not path.exists():
         raise FileNotFoundError(
-            f"Artefak repeated CV tidak ditemukan: {path.relative_to(ROOT_DIR).as_posix()}. "
+            f"Artefak repeated CV tidak ditemukan: {rel(path)}. "
             "Jalankan pipeline terlebih dahulu: uv run pci-ml"
         )
     return read_json(path)
 
 
-def split_params_from_args(args):
-    return {
-        "n_seed": int(args.n_seed),
-        "test_size": float(args.test_size),
-        "share_tol": float(args.share_tol),
-        "pci_min": int(args.pci_min),
-    }
-
-
-def load_split(dataset, params):
-    out_dir = split_output_dir(dataset, params)
+def load_split(config):
+    out_dir = split_dir(config)
     for name in ("train.csv", "test.csv", "meta.json"):
         if not (out_dir / name).exists():
             raise FileNotFoundError(
-                f"Split tidak ditemukan: {(out_dir / name).relative_to(ROOT_DIR).as_posix()}. "
+                f"Split tidak ditemukan: {rel(out_dir / name)}. "
                 "Jalankan pipeline terlebih dahulu: uv run pci-ml"
             )
     train_df = pd.read_csv(out_dir / "train.csv")
@@ -257,9 +253,9 @@ def load_split(dataset, params):
     return train_df, test_df, meta["features"], meta
 
 
-def load_split_results(dataset, params):
+def load_split_results(config):
     """Bentuk hasil split untuk jalur 'sudah lengkap' di notebook."""
-    train_df, test_df, features, meta = load_split(dataset, params)
+    train_df, test_df, features, meta = load_split(config)
     return {
         "train": train_df,
         "test": test_df,
@@ -267,23 +263,24 @@ def load_split_results(dataset, params):
         "seed": meta["seed"],
         "gap": meta["gap"],
         "summary": (
-            f"Split sudah tersedia: {split_tag(params)} (test holdout tidak diubah)"
+            f"Split sudah tersedia: {config.split_tag} (test holdout tidak diubah)"
         ),
     }
 
 
-def ensure_split(dataset, params):
-    """Selalu membuat ulang split beserta figur distribusi (dipanggil hanya saat pending)."""
-    print("Membuat split 80/20 dari dataset mentah")
-    df, features = prepare_data(dataset)
-    result = DataSplit(df, features, dataset, params).run()
+def ensure_split(config):
+    """Membuat ulang split beserta figur distribusi (menimpa file lama)."""
+    start = time.perf_counter()
+    df, features = prepare_data(config.dataset)
+    result = DataSplit(df, features, config).run()
 
     train_df, test_df = result["train"], result["test"]
     plot_data_dist(
         train_df, test_df, features,
-        save_path=distribution_figure_path(dataset, params),
+        save_path=distribution_figure_path(config),
         show=False,
     )
+    print(f"[split] 80/20 train/test selesai ({time.perf_counter() - start:.1f}s)")
     return result
 
 
@@ -364,20 +361,24 @@ def summarize_group_rows(rows, key):
     return result
 
 
-def run_model_stage(model, dataset, params, folds_n=5, repeats_n=10, seed=42,
-                   tune_iter=20, threads=1):
+def run_model_stage(model, config, show_summary=True):
     if model not in MODEL_NAMES:
         raise ValueError(f"Model tidak dikenal: {model}. Pilihan: {sorted(MODEL_NAMES)}")
+
+    stage_start = time.perf_counter()
+    folds_n, repeats_n = config.folds, config.repeats
+    seed, tune_iter, threads = config.seed, config.tune_iter, config.threads
+    tag_prefix = f"[{model}]".ljust(7)
 
     # ANN selalu 1 thread agar hasil deterministik dan sama antara CLI dan notebook
     torch.set_num_threads(1)
 
-    summary_path = repeated_cv_model_summary_path(model, dataset, params)
-    final_model = model_path(model, dataset, params)
-    figure_mae = figure_path(FIGURE_NAMES[model]["mae"], dataset, params)
-    figure_oof = figure_path(FIGURE_NAMES[model]["oof"], dataset, params)
+    summary_path = repeated_cv_model_summary_path(model, config)
+    final_model = model_path(model, config)
+    figure_mae = model_figure_path(FIGURE_NAMES[model]["mae"], model, config)
+    figure_oof = model_figure_path(FIGURE_NAMES[model]["oof"], model, config)
 
-    train_df, test_df, features, meta = load_split(dataset, params)
+    train_df, test_df, features, meta = load_split(config)
     train_features = train_df[features].to_numpy(dtype=float)
     train_pci = train_df[PCI].to_numpy(dtype=float)
     train_roads = train_df[ROAD_ID].to_numpy()
@@ -385,26 +386,25 @@ def run_model_stage(model, dataset, params, folds_n=5, repeats_n=10, seed=42,
     test_pci = test_df[PCI].to_numpy(dtype=float)
     test_road_info = test_df[[ROAD_ID, *METADATA]].reset_index(drop=True)
 
-    model_out = repeated_cv_model_dir(model, dataset, params)
+    model_out = model_dir(model, config)
     model_out.mkdir(parents=True, exist_ok=True)
+    (model_out / "oof").mkdir(parents=True, exist_ok=True)
 
-    print(f"Membuat fold repeated stratified group: {folds_n} fold x {repeats_n} repeat")
     repeats = make_repeated_stratified_group_folds(
         train_df, train_pci, train_roads,
         n_splits=folds_n, n_repeats=repeats_n,
         seed=seed, bin_edges=list(DEFAULT_BIN_EDGES),
     )
     folds_df = folds_to_dataframe(repeats, train_pci, train_roads, list(DEFAULT_BIN_EDGES))
-    folds_df.to_csv(repeated_cv_folds_path(dataset, params), index=False)
+    folds_df.to_csv(repeated_cv_folds_path(config), index=False)
 
     search_space = DEFAULT_SEARCH_SPACES[model]
-    tuned_path = model_out / "tuned_params.json"
-    print(f"{model}: tuning stratified group ({tune_iter} kandidat)")
+    print(f"\r\033[K{tag_prefix} tuning {tune_iter} kandidat...", end="", flush=True)
     tuned = tune_model(
         model, search_space, train_features, train_pci, train_roads,
         repeats, seed, tune_iter,
     )
-    write_json(tuned_path, tuned)
+    write_json(tuned_params_path(model, config), tuned)
     best_params = tuned["best_params"]
     best_mae = tuned.get("best_mae")
 
@@ -447,9 +447,14 @@ def run_model_stage(model, dataset, params, folds_n=5, repeats_n=10, seed=42,
             fold_frames.append(fold_frame)
 
             metrics_fold = score_prediction(train_pci[valid_idx], predicted)
+            step = (repeat - 1) * folds_n + fold
+            total_steps = repeats_n * folds_n
             print(
-                f"{model} repeat {repeat:02d}/{repeats_n} fold {fold:02d}/{folds_n} | "
-                f"MAE {metrics_fold['mae']:.3f} | {fit_seconds:.1f}s"
+                f"\r\033[K{tag_prefix} tuning {tune_iter} kandidat -> "
+                f"CV [{step}/{total_steps}] rep {repeat:02d}/{repeats_n} fold {fold}/{folds_n} | "
+                f"last MAE {metrics_fold['mae']:.3f}",
+                end="",
+                flush=True,
             )
 
         oof = pd.concat(fold_frames, ignore_index=True)
@@ -460,7 +465,7 @@ def run_model_stage(model, dataset, params, folds_n=5, repeats_n=10, seed=42,
                 f"seharusnya {len(train_pci)}"
             )
 
-        oof.to_csv(repeated_cv_oof_path(model, repeat, dataset, params), index=False)
+        oof.to_csv(repeated_cv_oof_path(model, repeat, config), index=False)
 
         predicted = oof["predicted"].to_numpy(dtype=float)
         metrics = score_prediction(train_pci, predicted)
@@ -477,7 +482,7 @@ def run_model_stage(model, dataset, params, folds_n=5, repeats_n=10, seed=42,
             road_rows.append({"repeat": repeat, "road": road, **values})
 
     repeats_df = pd.DataFrame(repeat_rows)
-    repeats_df.to_csv(repeated_cv_repeats_path(model, dataset, params), index=False)
+    repeats_df.to_csv(repeated_cv_repeats_path(model, config), index=False)
     aggregate = aggregate_repeat_metrics(repeats_df)
     aggregate["wins"] = 0
 
@@ -499,11 +504,11 @@ def run_model_stage(model, dataset, params, folds_n=5, repeats_n=10, seed=42,
         "per_bin": summarize_group_rows(bin_rows, "bin"),
         "per_road": summarize_group_rows(road_rows, "road"),
         "artifacts": {
-            "folds": repeated_cv_folds_path(dataset, params).relative_to(ROOT_DIR).as_posix(),
-            "repeats": repeated_cv_repeats_path(model, dataset, params).relative_to(ROOT_DIR).as_posix(),
-            "summary": summary_path.relative_to(ROOT_DIR).as_posix(),
-            "figure_mae": figure_mae.relative_to(ROOT_DIR).as_posix(),
-            "figure_oof": figure_oof.relative_to(ROOT_DIR).as_posix(),
+            "folds": rel(repeated_cv_folds_path(config)),
+            "repeats": rel(repeated_cv_repeats_path(model, config)),
+            "summary": rel(summary_path),
+            "figure_mae": rel(figure_mae),
+            "figure_oof": rel(figure_oof),
         },
     }
 
@@ -517,7 +522,6 @@ def run_model_stage(model, dataset, params, folds_n=5, repeats_n=10, seed=42,
         save_path_oof=figure_oof,
     )
 
-    print(f"{model}: final fit pada seluruh train")
     estimator, predicted, fit_seconds = fit_predict(
         model,
         best_params,
@@ -531,31 +535,37 @@ def run_model_stage(model, dataset, params, folds_n=5, repeats_n=10, seed=42,
     predicted = np.asarray(predicted, dtype=float)
 
     if model == "rf":
-        save_rf(estimator, dataset, params)
+        save_rf(estimator, config)
     elif model == "xgb":
-        save_xgb(estimator, dataset, params)
+        save_xgb(estimator, config)
     else:
-        save_ann(estimator, dataset, params, features=features)
+        save_ann(estimator, config, features=features)
     del estimator
 
-    save_test_predictions(model, dataset, params, predicted, test_pci, test_road_info)
+    save_test_predictions(model, config, predicted, test_pci, test_road_info)
     test_score = score_prediction(test_pci, predicted)
 
     summary["test"] = {key: float(value) for key, value in test_score.items()}
-    summary["final_model_path"] = final_model.relative_to(ROOT_DIR).as_posix()
+    summary["final_model_path"] = rel(final_model)
     summary["final_fit_seconds"] = float(fit_seconds)
     write_json(summary_path, summary)
 
-    print(
-        f"{model}: mean MAE {aggregate['mae_mean']:.3f} ± {aggregate['mae_sd']:.3f} | "
-        f"test MAE {test_score['mae']:.3f} | RMSE {test_score['rmse']:.3f} | R2 {test_score['r2']:.3f}"
-    )
+    elapsed = time.perf_counter() - stage_start
+    if show_summary:
+        print(
+            f"\r\033[K{tag_prefix} CV MAE {aggregate['mae_mean']:.3f} ± {aggregate['mae_sd']:.3f} | "
+            f"Test MAE {test_score['mae']:.3f} | RMSE {test_score['rmse']:.3f} | "
+            f"R2 {test_score['r2']:.3f} ({elapsed:.1f}s)"
+        )
+    else:
+        print(flush=True)
     return summary
 
 
-def compare_stage(dataset, params, models=MODEL_ORDER):
+def compare_stage(config):
+    models = config.models
     summaries = {
-        model: load_repeated_cv_model_summary(model, dataset, params)
+        model: load_repeated_cv_model_summary(model, config)
         for model in models
     }
     ranked, se, band, tie_break = rank_models_repeated(summaries, MODEL_ORDER)
@@ -564,12 +574,13 @@ def compare_stage(dataset, params, models=MODEL_ORDER):
     for model, summary in summaries.items():
         summary["aggregate"]["wins"] = int(wins.get(model, 0))
         summary["wins"] = int(wins.get(model, 0))
-        write_json(repeated_cv_model_summary_path(model, dataset, params), summary)
+        write_json(repeated_cv_model_summary_path(model, config), summary)
 
     protocol = summaries[ranked[0][0]]["protocol"]
     payload = {
-        "dataset": dataset,
-        "split_tag": split_tag(params),
+        "dataset": config.dataset,
+        "split_tag": config.split_tag,
+        "cv_tag": config.cv_tag,
         "generated_at": now_str(),
         "protocol": {
             "folds": int(protocol["folds"]),
@@ -597,13 +608,13 @@ def compare_stage(dataset, params, models=MODEL_ORDER):
         ],
         "test_note": "Test tidak dipakai untuk memilih model; test hanya evaluasi akhir.",
     }
-    write_json(repeated_cv_summary_path(dataset, params), payload)
+    write_json(repeated_cv_summary_path(config), payload)
     return ranked, se, band, tie_break
 
 
-def load_compare_results(dataset, params):
+def load_compare_results(config):
     """Rekonstruksi hasil compare untuk jalur 'sudah lengkap' di notebook."""
-    payload = read_json(repeated_cv_summary_path(dataset, params))
+    payload = read_json(repeated_cv_summary_path(config))
     protocol = payload.get("protocol", {})
     ranked = []
     for entry in payload["ranking"]:
@@ -628,29 +639,29 @@ def load_compare_results(dataset, params):
     )
 
 
-def shap_stage(dataset, params):
-    top_path = repeated_cv_summary_path(dataset, params)
+def shap_stage(config):
+    top_path = repeated_cv_summary_path(config)
     if top_path.exists():
         model_key = read_json(top_path)["winner"]
     else:
-        ranked, _, _, _ = compare_stage(dataset, params)
+        ranked, _, _, _ = compare_stage(config)
         model_key = ranked[0][0]
 
     # Buang artefak pemenang lama bila winner berubah.
     for candidate in MODEL_ORDER:
         if candidate == model_key:
             continue
-        for path in shap_artifact_paths(dataset, params, candidate).values():
+        for path in shap_artifact_paths(config, candidate).values():
             if path.exists():
                 path.unlink()
 
-    train_df, test_df, features, meta = load_split(dataset, params)
+    train_df, test_df, features, meta = load_split(config)
     test_features = test_df[features].to_numpy(dtype="float32")
     test_pci = test_df[PCI].to_numpy(dtype="float32")
     test_road_info = test_df[[ROAD_ID, *METADATA]].reset_index(drop=True)
 
     result = explain_model(
-        model_key, dataset, params,
+        model_key, config,
         test_features=test_features,
         feature_names=features,
     )
@@ -662,7 +673,7 @@ def shap_stage(dataset, params):
         actual=test_pci,
     )
     paths = save_shap_outputs(
-        result, type_ranking, values_table, dataset=dataset, params=params,
+        result, type_ranking, values_table, config=config,
         engineered=engineered,
     )
     return {
@@ -674,10 +685,10 @@ def shap_stage(dataset, params):
     }
 
 
-def load_shap_results(dataset, params, model_key):
+def load_shap_results(config, model_key):
     """Rekonstruksi hasil SHAP untuk jalur 'sudah lengkap' di notebook."""
-    train_df, test_df, features, meta = load_split(dataset, params)
-    paths = shap_artifact_paths(dataset, params, model_key)
+    train_df, test_df, features, meta = load_split(config)
+    paths = shap_artifact_paths(config, model_key)
     shap_meta = read_json(paths["meta"])
     type_ranking = pd.read_csv(paths["type_ranking"])
     engineered = pd.read_csv(paths["engineered_ranking"])
@@ -706,318 +717,208 @@ def load_shap_results(dataset, params, model_key):
     }
 
 
-def stage_artifacts(config, manifest=None) -> dict[str, dict[str, Path]]:
-    """Satu-satunya daftar artefak per stage; path relatif terhadap ROOT_DIR."""
-    dataset, params = config.dataset, config.split_params
-    stem = Path(dataset).stem
-
-    def rel(path):
-        return path.relative_to(ROOT_DIR).as_posix()
-
+def stage_artifacts(config) -> dict[str, dict[str, Path]]:
+    """Satu-satunya daftar artefak per stage; kunci = path relatif ROOT_DIR."""
     artifacts = {stage: {} for stage in STAGE_ORDER}
 
-    split_dir = split_output_dir(dataset, config.split_params)
+    sdir = split_dir(config)
     for name in ("train.csv", "test.csv", "meta.json"):
-        artifacts["split"][rel(split_dir / name)] = split_dir / name
-    artifacts["split"][rel(distribution_figure_path(dataset, params))] = (
-        distribution_figure_path(dataset, params)
-    )
+        artifacts["split"][rel(sdir / name)] = sdir / name
+    dist = distribution_figure_path(config)
+    artifacts["split"][rel(dist)] = dist
 
     for model in config.models:
-        model_dir = repeated_cv_model_dir(model, dataset, params)
         model_artifacts = artifacts[model]
-        model_artifacts[rel(repeated_cv_folds_path(dataset, params))] = (
-            repeated_cv_folds_path(dataset, params)
-        )
-        model_artifacts[rel(model_dir / "tuned_params.json")] = (
-            model_dir / "tuned_params.json"
-        )
-        for repeat in range(1, config.repeats + 1):
-            oof = repeated_cv_oof_path(model, repeat, dataset, params)
-            model_artifacts[rel(oof)] = oof
-        for path in (
-            repeated_cv_repeats_path(model, dataset, params),
-            repeated_cv_model_summary_path(model, dataset, params),
-            model_path(model, dataset, params),
-            test_predictions_path(model, dataset, params),
-            figure_path(FIGURE_NAMES[model]["mae"], dataset, params),
-            figure_path(FIGURE_NAMES[model]["oof"], dataset, params),
-        ):
+        paths = [
+            repeated_cv_folds_path(config),
+            tuned_params_path(model, config),
+            repeated_cv_repeats_path(model, config),
+            repeated_cv_model_summary_path(model, config),
+            model_path(model, config),
+            test_predictions_path(model, config),
+            model_figure_path(FIGURE_NAMES[model]["mae"], model, config),
+            model_figure_path(FIGURE_NAMES[model]["oof"], model, config),
+        ]
+        paths += [
+            repeated_cv_oof_path(model, repeat, config)
+            for repeat in range(1, config.repeats + 1)
+        ]
+        for path in paths:
             model_artifacts[rel(path)] = path
 
-    artifacts["compare"][rel(repeated_cv_summary_path(dataset, params))] = (
-        repeated_cv_summary_path(dataset, params)
-    )
+    summary = repeated_cv_summary_path(config)
+    artifacts["compare"][rel(summary)] = summary
 
-    # Nama file SHAP bergantung pemenang compare; sebelum ada, pakai placeholder.
-    winner = None
-    summary = repeated_cv_summary_path(dataset, params)
+    # Nama figur SHAP bergantung pada pemenang compare; sebelum ada, pakai placeholder.
+    winner = "<model>"
     if summary.exists():
-        winner = read_json(summary).get("winner")
-    if winner is None and manifest:
-        for entry in manifest.get("artifacts", {}).get("shap", {}):
-            for candidate in MODEL_ORDER:
-                if f"_{candidate}_shap_" in entry or f"_{candidate}.png" in entry:
-                    winner = candidate
-                    break
-            if winner:
-                break
-    if winner is None:
-        winner = "<model>"
-    for path in shap_artifact_paths(dataset, params, winner).values():
+        winner = read_json(summary).get("winner") or winner
+    for path in shap_artifact_paths(config, winner).values():
         artifacts["shap"][rel(path)] = path
 
     return artifacts
 
 
-def read_manifest(config):
-    path = manifest_path(config.dataset, config.split_params)
-    if not path.exists():
-        return None
-    return read_json(path)
-
-
-def write_manifest(config, payload):
-    path = manifest_path(config.dataset, config.split_params)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_name(path.name + ".tmp")
-    with open(tmp, "w", encoding="utf-8") as handle:
-        json.dump(payload, handle, indent=2, ensure_ascii=False)
-    tmp.replace(path)
-
-
-def update_manifest(config, stage=None):
-    """Tulis manifest setelah stage selesai.
-
-    Semua artefak yang ada di-hash ulang (bukan per-stage): compare menulis
-    `wins` ke summary.json tiap model, jadi hash model ikut berubah. Biayanya
-    milidetik untuk ±10 MB dan menutup seluruh kasus hash lintas-stage.
-    """
-    fingerprint = config_fingerprint(config)
-    manifest = read_manifest(config) or {"artifacts": {}}
-    manifest["pipeline_version"] = PIPELINE_VERSION
-    manifest["tag"] = config.tag
-    manifest["config_hash"] = fingerprint["config_hash"]
-    manifest["dataset_sha256"] = fingerprint["dataset_sha256"]
-    manifest["updated_at"] = now_str()
-    manifest.setdefault("artifacts", {})
-
-    for stage_name, paths in stage_artifacts(config, manifest=manifest).items():
-        hashed = {}
-        for rel, path in paths.items():
-            if path.exists():
-                hashed[rel] = sha256_file(path)
-        manifest["artifacts"][stage_name] = hashed
-
-    write_manifest(config, manifest)
-    return manifest
+def is_stage_complete(stage, config):
+    if stage not in STAGE_ORDER:
+        raise ValueError(f"Stage tidak dikenal: {stage}")
+    paths = stage_artifacts(config)[stage]
+    return all(path.exists() for path in paths.values())
 
 
 def check_artifacts(config) -> ArtifactStatus:
-    fingerprint = config_fingerprint(config)
-    lock = pipeline_lock_path(config.dataset, config.split_params)
-    if lock.exists():
-        return ArtifactStatus("busy", (), fingerprint)
+    if pipeline_lock_path(config).exists():
+        return ArtifactStatus("busy", ())
 
-    manifest = read_manifest(config)
-    if manifest is None:
-        return ArtifactStatus("absent", STAGE_ORDER, fingerprint)
-    if (
-        manifest.get("config_hash") != fingerprint["config_hash"]
-        or manifest.get("pipeline_version") != PIPELINE_VERSION
-    ):
-        return ArtifactStatus("mismatch", STAGE_ORDER, fingerprint, manifest)
-
-    pending = []
-    for stage in STAGE_ORDER:
-        for rel, path in stage_artifacts(config, manifest=manifest)[stage].items():
-            expected = manifest.get("artifacts", {}).get(stage, {}).get(rel)
-            if not path.exists() or sha256_file(path) != expected:
-                pending.append(stage)
-                break
-
-    return ArtifactStatus(
-        "complete" if not pending else "partial",
-        tuple(pending),
-        fingerprint,
-        manifest,
-    )
+    pending = tuple(s for s in STAGE_ORDER if not is_stage_complete(s, config))
+    if len(pending) == len(STAGE_ORDER):
+        return ArtifactStatus("absent", pending)
+    return ArtifactStatus("complete" if not pending else "partial", pending)
 
 
 def acquire_lock(config):
-    path = pipeline_lock_path(config.dataset, config.split_params)
+    path = pipeline_lock_path(config)
     path.parent.mkdir(parents=True, exist_ok=True)
-    fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+    try:
+        fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+    except FileExistsError:
+        raise PipelineBusyError(
+            f"Pipeline sedang berjalan (lock ada): {rel(path)}. "
+            "Hapus file lock jika run sebelumnya terhenti."
+        ) from None
     with os.fdopen(fd, "w", encoding="utf-8") as handle:
         handle.write(f"pid={os.getpid()} | {now_str()}\n")
     return path
 
 
 def release_lock(config):
-    path = pipeline_lock_path(config.dataset, config.split_params)
+    path = pipeline_lock_path(config)
     if path.exists():
         path.unlink()
 
 
-def cleanup_stale(config, old_manifest):
-    """Hapus artefak lama yang tidak lagi ada di daftar konfigurasi baru."""
-    if not old_manifest:
-        return
-    known = {
-        rel
-        for paths in stage_artifacts(config, manifest=old_manifest).values()
-        for rel in paths
-    }
-    for stage_paths in old_manifest.get("artifacts", {}).values():
-        for rel in stage_paths:
-            if rel not in known:
-                path = ROOT_DIR / rel
-                if path.exists():
-                    path.unlink()
-
-
-def _execute_stage(stage, config):
+def _execute_stage(stage, config, show_summary=True):
     """Dispatcher satu arah: dipakai CLI maupun notebook (lewat ensure_stage)."""
-    dataset, params = config.dataset, config.split_params
     if stage == "split":
-        return ensure_split(dataset, params)
+        return ensure_split(config)
     if stage in MODEL_ORDER:
-        return run_model_stage(
-            stage, dataset, params,
-            folds_n=config.folds, repeats_n=config.repeats,
-            seed=config.seed, tune_iter=config.tune_iter, threads=config.threads,
-        )
+        return run_model_stage(stage, config, show_summary=show_summary)
     if stage == "compare":
-        return compare_stage(dataset, params, config.models)
+        return compare_stage(config)
     if stage == "shap":
-        return shap_stage(dataset, params)
+        return shap_stage(config)
     raise ValueError(f"Stage tidak dikenal: {stage}")
 
 
 def _load_stage(stage, config):
-    dataset, params = config.dataset, config.split_params
     if stage == "split":
-        return load_split_results(dataset, params)
+        return load_split_results(config)
     if stage in MODEL_ORDER:
-        return load_repeated_cv_model_summary(stage, dataset, params)
+        return load_repeated_cv_model_summary(stage, config)
     if stage == "compare":
-        return load_compare_results(dataset, params)
+        return load_compare_results(config)
     if stage == "shap":
-        winner = read_json(repeated_cv_summary_path(dataset, params))["winner"]
-        return load_shap_results(dataset, params, winner)
+        winner = read_json(repeated_cv_summary_path(config))["winner"]
+        return load_shap_results(config, winner)
     raise ValueError(f"Stage tidak dikenal: {stage}")
 
 
-def ensure_stage(stage, config, status=None):
-    """Pintu tunggal notebook: jalankan stage bila pending, jika tidak load."""
-    if status is None:
-        status = check_artifacts(config)
-    if status.status == "busy":
-        raise PipelineBusyError("Pipeline sedang berjalan (lock ada).")
+def _invalidate_downstream(stage, config):
+    """Buang artefak hilir yang menjadi basi saat sebuah stage dijalankan ulang."""
+    if stage == "split":
+        shutil.rmtree(cv_root_dir(config), ignore_errors=True)
+    elif stage in MODEL_ORDER:
+        summary = repeated_cv_summary_path(config)
+        if summary.exists():
+            summary.unlink()
+        shutil.rmtree(shap_output_dir(config), ignore_errors=True)
+
+
+def ensure_stage(stage, config):
+    """Pintu tunggal notebook: load bila artefak stage lengkap, jika tidak jalankan."""
     if stage not in STAGE_ORDER:
         raise ValueError(f"Stage tidak dikenal: {stage}")
 
-    if status.status in ("absent", "mismatch"):
-        pending = set(STAGE_ORDER)
-    elif status.status == "partial":
-        pending = set(status.pending)
-    else:
-        pending = set()
+    if pipeline_lock_path(config).exists():
+        raise PipelineBusyError(
+            f"Pipeline sedang berjalan (lock ada): {rel(pipeline_lock_path(config))}."
+        )
 
-    if stage in pending:
-        result = _execute_stage(stage, config)
-        update_manifest(config, stage=stage)
-        return result
-    return _load_stage(stage, config)
+    if is_stage_complete(stage, config):
+        return _load_stage(stage, config)
 
-
-def run_pipeline(config, stages=None, status=None):
-    """Eksekusi CLI: lock, cleanup saat absent/mismatch, lalu stage pending."""
-    if status is None:
-        status = check_artifacts(config)
-    if status.status == "busy":
-        raise PipelineBusyError("Pipeline sedang berjalan (lock ada).")
-
-    pending = set(stages) if stages is not None else set(status.pending)
+    _invalidate_downstream(stage, config)
     acquire_lock(config)
     try:
-        if status.status in ("absent", "mismatch"):
-            cleanup_stale(config, status.manifest)
+        write_config_metadata(config)
+        return _execute_stage(stage, config, show_summary=False)
+    finally:
+        release_lock(config)
+
+
+def run_pipeline(config):
+    """Eksekusi CLI: hapus artefak config ini lalu jalankan semua stage (overwrite)."""
+    shutil.rmtree(cv_root_dir(config), ignore_errors=True)
+    acquire_lock(config)
+    try:
+        write_config_metadata(config)
         for stage in STAGE_ORDER:
-            if stage in pending:
-                print(f"--- Stage: {stage} ---")
-                _execute_stage(stage, config)
-                update_manifest(config, stage=stage)
+            _execute_stage(stage, config)
     finally:
         release_lock(config)
 
 
 def parse_args(argv=None):
+    defaults = PipelineConfig()
     parser = argparse.ArgumentParser(
-        description="Repeated stratified group CV untuk dataset PCI.")
-    parser.add_argument("--dataset", default="pci-ml-26.xlsx")
-    parser.add_argument("--n-seed", type=int, default=DEFAULT_SPLIT_PARAMS["n_seed"])
-    parser.add_argument("--test-size", type=float, default=DEFAULT_SPLIT_PARAMS["test_size"])
-    parser.add_argument("--share-tol", type=float, default=DEFAULT_SPLIT_PARAMS["share_tol"])
-    parser.add_argument("--pci-min", type=int, default=DEFAULT_SPLIT_PARAMS["pci_min"])
-    parser.add_argument("--models", default="rf,xgb,ann")
-    parser.add_argument("--folds", type=int, default=5)
-    parser.add_argument("--repeats", type=int, default=10)
-    parser.add_argument("--seed", type=int, default=42)
-    parser.add_argument("--threads", type=int, default=1)
-    parser.add_argument("--tune-iter", type=int, default=20)
+        description="Repeated stratified group CV untuk dataset PCI. "
+                    "Tanpa argumen memakai config default.")
+    parser.add_argument("--dataset", default=defaults.dataset)
+    parser.add_argument("--n-seed", type=int, default=defaults.n_seed)
+    parser.add_argument("--test-size", type=float, default=defaults.test_size)
+    parser.add_argument("--share-tol", type=float, default=defaults.share_tol)
+    parser.add_argument("--pci-min", type=int, default=defaults.pci_min)
+    parser.add_argument("--folds", type=int, default=defaults.folds)
+    parser.add_argument("--repeats", type=int, default=defaults.repeats)
+    parser.add_argument("--seed", type=int, default=defaults.seed)
+    parser.add_argument("--threads", type=int, default=defaults.threads)
+    parser.add_argument("--tune-iter", type=int, default=defaults.tune_iter)
     return parser.parse_args(argv)
 
 
 def main(argv=None):
     args = parse_args(argv)
-    models = tuple(model.strip().lower() for model in args.models.split(",") if model.strip())
-    unknown = [model for model in models if model not in MODEL_NAMES]
-    if unknown:
-        raise SystemExit(f"Model tidak dikenal: {unknown}")
-
     config = PipelineConfig(
         dataset=args.dataset,
-        **split_params_from_args(args),
-        models=models,
+        n_seed=args.n_seed,
+        test_size=args.test_size,
+        share_tol=args.share_tol,
+        pci_min=args.pci_min,
         folds=args.folds,
         repeats=args.repeats,
         seed=args.seed,
-        threads=args.threads,
         tune_iter=args.tune_iter,
+        threads=args.threads,
     )
-    torch.set_num_threads(max(1, args.threads))
+    torch.set_num_threads(max(1, config.threads))
 
+    out_rel = rel(cv_root_dir(config))
+    print(f"Run  : {config.tag} (overwrite)")
     print(
-        f"Mulai | tag={config.tag} | models={','.join(config.models)} | "
-        f"folds={config.folds} | repeats={config.repeats} | threads={config.threads}"
+        f"Cfg  : models={','.join(config.models)} | "
+        f"cv={config.folds}x{config.repeats} (stratified-group) | "
+        f"tune={config.tune_iter} | threads={config.threads}"
     )
+    print(f"Out  : {out_rel}\n")
 
-    status = check_artifacts(config)
-    if status.status == "busy":
+    if pipeline_lock_path(config).exists():
         print("Pipeline sedang berjalan (lock ada).")
         return 1
-    if status.status == "complete":
-        print(
-            f"Artefak sudah ada (tag={config.tag}, "
-            f"config_hash={status.fingerprint['config_hash'][:12]}). "
-            "Tidak ada stage dijalankan."
-        )
-        return 0
-    if status.status == "partial":
-        print(
-            f"Stage tidak lengkap: {', '.join(status.pending)}. "
-            f"Menjalankan: {' -> '.join(status.pending)}."
-        )
-    elif status.status == "mismatch":
-        print("Konfigurasi berubah (config_hash lama != baru). Menjalankan ulang semua stage.")
-    else:
-        print(
-            "Tidak ada artefak. Menjalankan end-to-end: " + " -> ".join(STAGE_ORDER)
-        )
 
-    run_pipeline(config, stages=status.pending, status=status)
-    print("Pipeline selesai.")
+    start = time.perf_counter()
+    run_pipeline(config)
+    elapsed = time.perf_counter() - start
+    print(f"\nSelesai dalam {elapsed:.1f}s | Artifacts: split/, rf/, xgb/, ann/, shap/")
     return 0
 
 

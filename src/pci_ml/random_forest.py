@@ -27,19 +27,18 @@ def best_rf_candidate(candidates, features, target, seed, cv):
     return best_mae, best_params, best_oof
 
 # Save dan load model rf
-def rf_path(filename, params):
-    return model_path("rf", filename, params)
+def rf_path(config):
+    return model_path("rf", config)
 
-def save_rf(model, filename, params):
-    path = rf_path(filename, params)
+def save_rf(model, config):
+    path = rf_path(config)
     path.parent.mkdir(parents=True, exist_ok=True)
     # Kompresi zlib level 3: ukuran file turun sekitar 3 kali tanpa mengubah isi model
     joblib.dump(model, path, compress=3)
-    print(f"Model        : {path.relative_to(ROOT_DIR).as_posix()}")
     return path
 
-def load_rf(filename, params):
-    return joblib.load(rf_path(filename, params))
+def load_rf(config):
+    return joblib.load(rf_path(config))
 
 def predict_rf(model, features):
     return model.predict(features)

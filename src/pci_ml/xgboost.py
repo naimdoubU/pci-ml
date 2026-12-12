@@ -26,19 +26,18 @@ def best_xgb_candidate(candidates, features, target, seed, cv):
     return best_mae, best_params, best_oof
 
 # Save dan load model xgb
-def xgb_path(filename, params):
-    return model_path("xgb", filename, params)
+def xgb_path(config):
+    return model_path("xgb", config)
 
-def save_xgb(model, filename, params):
-    path = xgb_path(filename, params)
+def save_xgb(model, config):
+    path = xgb_path(config)
     path.parent.mkdir(parents=True, exist_ok=True)
     model.save_model(path)
-    print(f"Model        : {path.relative_to(ROOT_DIR).as_posix()}")
     return path
 
-def load_xgb(filename, params):
+def load_xgb(config):
     model = XGBRegressor()
-    model.load_model(xgb_path(filename, params))
+    model.load_model(xgb_path(config))
     return model
 
 def predict_xgb(model, features):

@@ -13,8 +13,8 @@ import shap
 from IPython.display import HTML, Markdown, display
 
 from pci_ml.ann import load_ann, predict_ann
-from pci_ml.data import DataSplit, ENGINEERED_FEATURES, LEVEL_SUFFIXES
-from pci_ml.paths import ROOT_DIR, figure_path, shap_output_dir
+from pci_ml.data import ENGINEERED_FEATURES, LEVEL_SUFFIXES
+from pci_ml.paths import ROOT_DIR, shap_figure_path, shap_output_dir
 from pci_ml.random_forest import load_rf, predict_rf
 from pci_ml.ui import format_table
 from pci_ml.xgboost import load_xgb, predict_xgb
@@ -44,18 +44,15 @@ ENGINEERED_EXPORT_COLUMNS = [
 ]
 
 
-def shap_artifact_paths(dataset, params, model_key):
-    """Satu-satunya definisi path artefak SHAP untuk satu model."""
-    stem = Path(dataset).stem
-    shap_dir = shap_output_dir(dataset, params)
+def shap_artifact_paths(config, model_key):
+    """Satu-satunya definisi path artefak SHAP (pemenang compare)."""
+    shap_dir = shap_output_dir(config)
     return {
-        "values": shap_dir / f"{stem}_{model_key}_shap_values.csv",
-        "type_ranking": shap_dir / f"{stem}_{model_key}_shap_distress_type_ranking.csv",
-        "engineered_ranking": shap_dir / f"{stem}_{model_key}_shap_engineered_ranking.csv",
-        "meta": shap_dir / f"{stem}_{model_key}_shap_meta.json",
-        "type_plot": figure_path(
-            f"06_shap_distress_type_importance_{model_key}.png", dataset, params
-        ),
+        "values": shap_dir / "shap_values.csv",
+        "type_ranking": shap_dir / "shap_distress_type_ranking.csv",
+        "engineered_ranking": shap_dir / "shap_engineered_ranking.csv",
+        "meta": shap_dir / "shap_meta.json",
+        "type_plot": shap_figure_path(model_key, config),
     }
 
 
@@ -128,14 +125,14 @@ def _base_value(explainer):
     return float(np.asarray(explainer.expected_value).reshape(-1)[0])
 
 
-def explain_model(best_model_name, dataset, params, test_features, feature_names):
+def explain_model(best_model_name, config, test_features, feature_names):
     model_key = resolve_model(best_model_name)
     model_name, load_model, predict_model = MODELS[model_key]
     feature_names = list(feature_names)
     test_features = np.asarray(test_features, dtype="float32")
     baseline = np.zeros((1, len(feature_names)), dtype="float32")
 
-    model = load_model(dataset, params)
+    model = load_model(config)
     baseline_pci = float(np.asarray(predict_model(model, baseline)).reshape(-1)[0])
     explainer, explainer_name = _make_explainer(model_key, model, baseline)
     values = _normalise_values(_shap_values(explainer, explainer_name, test_features))
@@ -322,8 +319,8 @@ def plot_distress_type_importance(table, model_name, baseline_pci, save_path=Non
     return fig
 
 
-def save_shap_outputs(result, type_ranking, values_table, dataset, params, engineered=None):
-    paths = shap_artifact_paths(dataset, params, result["model_key"])
+def save_shap_outputs(result, type_ranking, values_table, config, engineered=None):
+    paths = shap_artifact_paths(config, result["model_key"])
     if engineered is None:
         paths.pop("engineered_ranking", None)
 
@@ -331,7 +328,8 @@ def save_shap_outputs(result, type_ranking, values_table, dataset, params, engin
         "format_version": 3,
         "model": result["model"],
         "model_key": result["model_key"],
-        "split_tag": DataSplit.make_tag(params),
+        "split_tag": config.split_tag,
+        "cv_tag": config.cv_tag,
         "explainer": result["explainer"],
         "shap_version": shap.__version__,
         "baseline": "semua fitur distress = 0; TOTAL_DENSITY/TOTAL_L/TOTAL_M/TOTAL_H = 0",

@@ -31,7 +31,7 @@ notebook_output/
 manifest.json.tmp
 
 # Skrip verifikasi sampingan (bukan bagian pipeline utama)
-sampingan/verify_artifacts.py
+sampingan/
 
 # Log pipeline repeated CV
 logs/

@@ -1,19 +1,29 @@
+"""Definisi path artefak.
+
+Struktur:
+    outputs/<dataset_stem>/<split_tag>/split/...
+    outputs/<dataset_stem>/<split_tag>/<cv_tag>/{rf,xgb,ann,shap}/...
+
+Semua fungsi menerima `config` (PipelineConfig) yang memiliki atribut
+`dataset`, `split_tag`, dan `cv_tag`.
+"""
+
 from pathlib import Path
 
-from pci_ml.data import DataSplit
-from pci_ml.roots import (
-    RUN_DATA_DIR,
-    RUN_MODELS_DIR,
-    RUN_OUTPUTS_DIR,
-    RUN_ROOT,
-    SOURCE_DATA_DIR,
-)
-
-ROOT_DIR = RUN_ROOT
-OUTPUTS_DIR = RUN_OUTPUTS_DIR
-models_dir = RUN_MODELS_DIR
+SOURCE_ROOT = Path(__file__).resolve().parents[2]
+ROOT_DIR = SOURCE_ROOT
+SOURCE_DATA_DIR = SOURCE_ROOT / "datasets"
+OUTPUTS_DIR = SOURCE_ROOT / "outputs"
 
 MODEL_SUFFIX = {"rf": ".joblib", "xgb": ".ubj", "ann": ".pt"}
+
+
+def make_split_tag(n_seed, test_size, share_tol, pci_min):
+    return f"n{n_seed}_t{test_size}_s{share_tol}_p{pci_min}"
+
+
+def make_cv_tag(folds, repeats, seed, tune_iter):
+    return f"f{folds}_r{repeats}_s{seed}_ti{tune_iter}"
 
 
 def dataset_stem(filename):
@@ -21,86 +31,77 @@ def dataset_stem(filename):
 
 
 def source_dataset_path(filename):
-    """Dataset mentah selalu dibaca dari SOURCE_ROOT, bukan RUN_ROOT."""
+    """Dataset mentah selalu dibaca dari datasets/."""
     return SOURCE_DATA_DIR / filename
 
 
-def split_output_dir(filename, params):
-    return RUN_DATA_DIR / dataset_stem(filename) / split_tag(params)
+def split_root_dir(config):
+    return OUTPUTS_DIR / dataset_stem(config.dataset) / config.split_tag
 
 
-def split_tag(params):
-    return DataSplit.make_tag(params)
+def split_dir(config):
+    return split_root_dir(config) / "split"
 
 
-def run_output_dir(filename, params):
-    return OUTPUTS_DIR / f"{dataset_stem(filename)}_{split_tag(params)}"
+def distribution_figure_path(config):
+    return split_dir(config) / "01_distribusi_jenis_kerusakan.png"
 
 
-def output_dir(kind, filename, params):
-    return run_output_dir(filename, params) / kind
+def cv_root_dir(config):
+    return split_root_dir(config) / config.cv_tag
 
 
-def figure_path(name, filename, params):
-    return output_dir("figures", filename, params) / name
+def config_metadata_path(config):
+    return cv_root_dir(config) / "config.json"
 
 
-def manifest_path(filename, params):
-    return run_output_dir(filename, params) / "manifest.json"
+def pipeline_lock_path(config):
+    return cv_root_dir(config) / ".pipeline.lock"
 
 
-def pipeline_lock_path(filename, params):
-    return run_output_dir(filename, params) / ".pipeline.lock"
+def repeated_cv_folds_path(config):
+    return cv_root_dir(config) / "folds.csv"
 
 
-def distribution_figure_path(filename, params):
-    return figure_path("01_distribusi_jenis_kerusakan.png", filename, params)
+def repeated_cv_summary_path(config):
+    return cv_root_dir(config) / "summary.json"
 
 
-def test_predictions_dir(filename, params):
-    return output_dir("predictions", filename, params)
+def model_dir(model, config):
+    return cv_root_dir(config) / model
 
 
-def test_predictions_path(model, filename, params):
-    return test_predictions_dir(filename, params) / f"{dataset_stem(filename)}_{model}_test_predictions.csv"
+def model_path(model, config):
+    return model_dir(model, config) / f"{model}{MODEL_SUFFIX[model]}"
 
 
-def shap_output_dir(filename, params):
-    return output_dir("shap", filename, params)
+def test_predictions_path(model, config):
+    return model_dir(model, config) / "test_predictions.csv"
 
 
-def model_dir(filename, params):
-    stem = Path(filename).stem
-    return models_dir / f"{stem}_{DataSplit.make_tag(params)}"
+def tuned_params_path(model, config):
+    return model_dir(model, config) / "tuned_params.json"
 
 
-def model_path(model, filename, params):
-    return model_dir(filename, params) / f"{Path(filename).stem}_{model}{MODEL_SUFFIX[model]}"
+def repeated_cv_model_summary_path(model, config):
+    return model_dir(model, config) / "summary.json"
 
 
-def repeated_cv_root(filename, params):
-    return model_dir(filename, params) / "repeated_cv"
+def repeated_cv_repeats_path(model, config):
+    return model_dir(model, config) / "repeats.csv"
 
 
-def repeated_cv_summary_path(filename, params):
-    return repeated_cv_root(filename, params) / "summary.json"
+def repeated_cv_oof_path(model, repeat, config):
+    return model_dir(model, config) / "oof" / f"repeat_{repeat:02d}.csv"
 
 
-def repeated_cv_folds_path(filename, params):
-    return repeated_cv_root(filename, params) / "folds.csv"
+def model_figure_path(name, model, config):
+    return model_dir(model, config) / name
 
 
-def repeated_cv_model_dir(model, filename, params):
-    return repeated_cv_root(filename, params) / model
+def shap_output_dir(config):
+    return cv_root_dir(config) / "shap"
 
 
-def repeated_cv_model_summary_path(model, filename, params):
-    return repeated_cv_model_dir(model, filename, params) / "summary.json"
-
-
-def repeated_cv_repeats_path(model, filename, params):
-    return repeated_cv_model_dir(model, filename, params) / "repeats.csv"
-
-
-def repeated_cv_oof_path(model, repeat, filename, params):
-    return repeated_cv_model_dir(model, filename, params) / f"oof_repeat_{repeat:02d}.csv"
+def shap_figure_path(model_key, config):
+    return shap_output_dir(config) / f"06_shap_distress_type_importance_{model_key}.png"

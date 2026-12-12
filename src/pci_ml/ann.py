@@ -220,11 +220,11 @@ def train_ann(params, features, target, seed, epochs=200, patience=15, validatio
     return model
 
 # Save dan load model ann
-def ann_path(filename, params):
-    return model_path("ann", filename, params)
+def ann_path(config):
+    return model_path("ann", config)
 
-def save_ann(model, filename, params, features):
-    path = ann_path(filename, params)
+def save_ann(model, config, features):
+    path = ann_path(config)
     path.parent.mkdir(parents=True, exist_ok=True)
 
     feature_names = list(features)
@@ -241,11 +241,10 @@ def save_ann(model, filename, params, features):
         "state_dict": model.state_dict(),
     }
     torch.save(checkpoint, path)
-    print(f"Model        : {path.relative_to(ROOT_DIR).as_posix()}")
     return path
 
-def load_ann(filename, params):
-    checkpoint = torch.load(ann_path(filename, params), map_location=DEVICE, weights_only=True)
+def load_ann(config):
+    checkpoint = torch.load(ann_path(config), map_location=DEVICE, weights_only=True)
     state_dict = checkpoint["state_dict"]
 
     model = ANNRegressor(

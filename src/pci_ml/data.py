@@ -3,11 +3,9 @@ import json
 from datetime import datetime
 import pandas as pd
 from sklearn.model_selection import GroupShuffleSplit
-from pathlib import Path
 
-from pci_ml.roots import RUN_DATA_DIR, SOURCE_DATA_DIR
+from pci_ml.paths import SOURCE_DATA_DIR, split_dir
 
-data_dir = RUN_DATA_DIR
 source_data_dir = SOURCE_DATA_DIR
 PCI, ROAD_ID, AREA = "PCI", "ROAD_ID", "SEGMENT_AREA"
 METADATA = ["ROAD_NAME", "SEGMENT_ID"]
@@ -61,16 +59,15 @@ def prepare_data(filename):
 
 
 class DataSplit:
-    def __init__(self, df, features, filename, params):
+    def __init__(self, df, features, config):
         self.df = df
         self.features = features
-        self.filename = filename
-        self.params = params
+        self.config = config
 
-        self.n_seed = int(params["n_seed"])
-        self.test_size = params["test_size"]
-        self.tol = params["share_tol"]
-        self.pci_min = params["pci_min"]
+        self.n_seed = int(config.n_seed)
+        self.test_size = config.test_size
+        self.tol = config.share_tol
+        self.pci_min = config.pci_min
 
         # variabel untuk kriteria seed: tabel boolean untuk fitur = 0; nilai_pci
         self._nonzero= (df[features] != 0).to_numpy()
@@ -115,23 +112,16 @@ class DataSplit:
         raise ValueError("No seed passed the criteria.")
 
     # Save data yang dipisah
-    @staticmethod
-    def make_tag(params):
-        return f"n{params['n_seed']}_t{params['test_size']}_s{params['share_tol']}_p{params['pci_min']}"
-
-    def _out_dir(self, out_root):
-        return Path(out_root) / Path(self.filename).stem / self.make_tag(self.params)
-
-    def save(self, train_df, test_df, seed, gap, out_root=None):
-        out_dir = self._out_dir(out_root or data_dir)
+    def save(self, train_df, test_df, seed, gap):
+        out_dir = split_dir(self.config)
         out_dir.mkdir(parents=True, exist_ok=True)
 
         train_df.to_csv(out_dir / "train.csv", index=False)
         test_df.to_csv(out_dir / "test.csv", index=False)
 
         meta = {
-            "source_file": self.filename,
-            "params": self.params,
+            "source_file": self.config.dataset,
+            "params": self.config.split_params,
             "seed": int(seed),
             "gap": float(gap),
             "features": self.features,
