@@ -7,9 +7,19 @@ memakai skema *Repeated Stratified Group Cross-Validation* berdasarkan ruas
 jalan dan interpretasi SHAP untuk model terpilih. Model yang dievaluasi
 adalah *Random Forest* (RF), XGBoost, dan *Artificial Neural Network* (ANN).
 
+## Demo Prediksi
+
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/naimdoubU/pci-ml/blob/master/predict.ipynb)
+
+Untuk mencoba prediksi nilai PCI menggunakan model terlatih (`xgb`, `rf`, atau
+`ann`) tanpa instalasi lokal maupun pelatihan ulang, buka notebook
+`predict.ipynb` di Google Colab melalui tombol di atas. Notebook menerima
+berkas `.xlsx` atau `.csv` sesuai skema `datasets/pci-ml-26.xlsx`, dan
+menyediakan opsi data hold-out test serta data demo sintetis.
+
 ## Prasyarat dan Instalasi
 
-Prasyarat meliputi **uv** (`0.13.x`) dan **Python 3.12**.
+Prasyarat untuk mereplikasi eksperimen secara lokal meliputi **uv** (`0.13.x`) dan **Python 3.12**.
 
 ```bash
 # Windows (PowerShell)
@@ -25,7 +35,7 @@ Setelah terminal ditutup dan dibuka ulang, dependensi proyek dipasang dari folde
 
 
 
-## Cara Menjalankan
+## Mereplikasi Penelitian
 
 ### Entry Point 1: CLI
 
@@ -43,12 +53,6 @@ Notebook akan memuat artefak outputs per stage jika sudah lengkap. Jika artefak 
 
 Untuk menjalankan notebook, dapat menggunakan Jupyter Notebook atau VSCode dengan ekstensi Jupyter. Melakukan `Run All` pada notebook akan menjalankan `split`, `rf`, `xgb`, `ann`, `compare`, dan `shap` secara berurutan.
 
-### Entry Point 3: Prediksi Data Baru (`predict.ipynb`)
-
-[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/naimdoubU/pci-ml/blob/master/predict.ipynb)
-
-Notebook mandiri untuk memuat model terlatih (`xgb`, `rf`, atau `ann`) dan memprediksi nilai PCI pada data segmen jalan baru berformat `.xlsx` atau `.csv` sesuai skema `datasets/pci-ml-26.xlsx`. Dapat dijalankan secara lokal maupun langsung di Google Colab melalui tombol di atas.
-
 ## Tag Konfigurasi
 
 Seluruh artefak berada di bawah `outputs/<nama dataset>/<split_tag>/<cv_tag>/`:
@@ -65,7 +69,8 @@ Seluruh artefak berada di bawah `outputs/<nama dataset>/<split_tag>/<cv_tag>/`:
     pci-ml
     ├── datasets/                  Data sumber (.xlsx)
     │   ├── MASTER-PCI-ML26.xlsx   Workbook perhitungan PCI (7 sheet, berisi rumus)
-    │   └── pci-ml-26.xlsx         Ekspor sheet ML-Input
+    │   ├── pci-ml-26.xlsx         Ekspor sheet ML-Input
+    │   └── dataset-demo/          Data hold-out test, sintetis, dan template input
     ├── docs/                      Dokumentasi teknis
     │   ├── dataset.md             Skema dataset dan perhitungan PCI
     │   ├── pipeline.md            Alur kerja pipeline ML
@@ -94,7 +99,7 @@ Seluruh artefak berada di bawah `outputs/<nama dataset>/<split_tag>/<cv_tag>/`:
     │   ├── paths.py               Fungsi path outputs
     │   └── ui.py                  Tabel HTML dan tampilan notebook
     ├── pci-ml.ipynb               Notebook eksekusi pipeline per tahap
-    ├── predict.ipynb              Notebook mandiri prediksi PCI pada data baru
+    ├── predict.ipynb              Notebook demo prediksi PCI pada data baru
     ├── pyproject.toml             Metadata proyek dan daftar dependensi
     ├── .python-version            Versi Python yang dipatok (3.12.16)
     └── uv.lock                    Resolusi dependensi terkunci
