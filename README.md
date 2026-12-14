@@ -43,6 +43,12 @@ Notebook akan memuat artefak outputs per stage jika sudah lengkap. Jika artefak 
 
 Untuk menjalankan notebook, dapat menggunakan Jupyter Notebook atau VSCode dengan ekstensi Jupyter. Melakukan `Run All` pada notebook akan menjalankan `split`, `rf`, `xgb`, `ann`, `compare`, dan `shap` secara berurutan.
 
+### Entry Point 3: Prediksi Data Baru (`predict.ipynb`)
+
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/naimdoubU/pci-ml/blob/master/predict.ipynb)
+
+Notebook mandiri untuk memuat model terlatih (`xgb`, `rf`, atau `ann`) dan memprediksi nilai PCI pada data segmen jalan baru berformat `.xlsx` atau `.csv` sesuai skema `datasets/pci-ml-26.xlsx`. Dapat dijalankan secara lokal maupun langsung di Google Colab melalui tombol di atas.
+
 ## Tag Konfigurasi
 
 Seluruh artefak berada di bawah `outputs/<nama dataset>/<split_tag>/<cv_tag>/`:
@@ -88,6 +94,7 @@ Seluruh artefak berada di bawah `outputs/<nama dataset>/<split_tag>/<cv_tag>/`:
     │   ├── paths.py               Fungsi path outputs
     │   └── ui.py                  Tabel HTML dan tampilan notebook
     ├── pci-ml.ipynb               Notebook eksekusi pipeline per tahap
+    ├── predict.ipynb              Notebook mandiri prediksi PCI pada data baru
     ├── pyproject.toml             Metadata proyek dan daftar dependensi
     ├── .python-version            Versi Python yang dipatok (3.12.16)
     └── uv.lock                    Resolusi dependensi terkunci
