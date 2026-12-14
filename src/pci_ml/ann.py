@@ -5,8 +5,7 @@ import torch
 from torch import nn
 
 from pci_ml.cv import mean_fold_mae
-from pci_ml.paths import ROOT_DIR, model_path
-from pci_ml.ui import param_table
+from pci_ml.paths import model_path
 
 # Model ANN hanya dilatih dan dijalankan di CPU
 DEVICE = torch.device("cpu")
@@ -69,7 +68,6 @@ def _train_epoch(model, optimizer, x, y, batch_size, generator):
     model.train()
     order = torch.randperm(len(x), generator=generator)
 
-    total_loss = 0.0
     for start in range(0, len(x), batch_size):
         idx = order[start:start + batch_size]
         optimizer.zero_grad()
@@ -77,9 +75,6 @@ def _train_epoch(model, optimizer, x, y, batch_size, generator):
         loss.backward()
         nn.utils.clip_grad_norm_(model.parameters(), 1.0)
         optimizer.step()
-        total_loss += loss.item() * len(idx)
-
-    return total_loss / len(x)
 
 @torch.no_grad()
 def _valid_loss(model, x, y):

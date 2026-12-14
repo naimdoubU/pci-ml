@@ -82,8 +82,8 @@ Hasil tahap ini adalah berkas
 `rf/tuned_params.json`,
 `xgb/tuned_params.json`,
 dan `ann/tuned_params.json`.
-Berkas ini berisi parameter terbaik dan skor tuning terbaiknya. Parameter terpilih
-beserta metrik hasilnya dicantumkan pada [Berkas Hasil Pipeline](results.md).
+Berkas ini berisi parameter terbaik dan skor tuning terbaiknya. Metrik hasil
+ketiga model dicantumkan pada [Berkas Hasil Pipeline](results.md).
 
 ## 4. Repeated Stratified Group Cross-Validation
 
@@ -96,7 +96,7 @@ ukuran dan sebaran bin PCI (0-20, 20-40, 40-60, 60-80, 80-100, dan 100).
 
 Hasil tahap ini adalah ringkasan hasil repeated stratified group CV dan grafik performa setiap model di masing-masing folder model:
 
-`outputs\pci-ml-26\n100_t0.2_s0.01_p0\f5_r10_s42_ti20\<model>`
+`outputs/pci-ml-26/n100_t0.2_s0.01_p0/f5_r10_s42_ti20/<model>`
 
 ## 5. Final Fit dan Prediksi Data Uji
 
@@ -199,7 +199,7 @@ seed pencarian split, seed pembuatan fold per repeat, seed penarikan
 kandidat tuning, dan seed pelatihan tiap fold yang diturunkan dari seed CV,
 nomor repeat, dan nomor fold. Khusus ANN, jumlah thread PyTorch dipatok
 satu di dalam fungsi tahap agar hasil dari CLI dan notebook identik.
-Opsi `--threads` pada CLI mengatur paralelisme RF dan XGBoost.
+Opsi `--threads` pada CLI mengatur paralelisme RF dan XGBoost pada tahap CV dan final fit (tahap tuning memakai `n_jobs=-1`).
 
 ## Istilah
 

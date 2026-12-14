@@ -13,6 +13,7 @@ import numpy as np
 import pandas as pd
 
 from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
+from sklearn.model_selection import cross_val_predict
 
 DEFAULT_BIN_EDGES = [-1, 20, 40, 60, 80, 99.999, 101]
 DEFAULT_BIN_LABELS = ["0-20", "20-40", "40-60", "60-80", "80-100", "100"]
@@ -33,6 +34,20 @@ def mean_fold_mae(actual, predicted, folds):
         score_prediction(actual[valid_idx], predicted[valid_idx])["mae"]
         for _, valid_idx in folds
     ]))
+
+
+def best_sklearn_candidate(make_estimator, candidates, features, target, seed, cv):
+    best_mae, best_params, best_oof = float("inf"), None, None
+
+    for params in candidates:
+        estimator = make_estimator(params, seed)
+        oof = cross_val_predict(estimator, features, target, cv=cv, n_jobs=-1)
+        mae = mean_fold_mae(target, oof, cv)
+
+        if mae < best_mae:
+            best_mae, best_params, best_oof = mae, params, oof
+
+    return best_mae, best_params, best_oof
 
 
 def pci_bins(values, bin_edges=DEFAULT_BIN_EDGES):
@@ -96,8 +111,6 @@ def _local_search(assignment, roads, road_n, road_counts, n_splits,
     assignment = assignment.copy()
     current = _loss(assignment, roads, road_n, road_counts, n_splits,
                     target_counts, target_rows, size_weight)
-    best = assignment.copy()
-    best_loss = current
     no_improvement = 0
 
     min_roads = max(1, min(3, len(roads) // n_splits))
@@ -139,14 +152,10 @@ def _local_search(assignment, roads, road_n, road_counts, n_splits,
                 assignment[a], assignment[b] = fold_a, fold_b
                 no_improvement += 1
 
-        if current < best_loss - 1e-12:
-            best = assignment.copy()
-            best_loss = current
-
         if no_improvement >= patience:
             break
 
-    return best, best_loss
+    return assignment, current
 
 
 def _repeat_key(folds, n_splits):
@@ -249,11 +258,11 @@ def make_repeated_stratified_group_folds(
             "folds": folds,
         })
 
-    _validate_repeats(repeats, roads, n_splits, len(df))
+    _validate_repeats(repeats, roads, len(df))
     return repeats
 
 
-def _validate_repeats(repeats, roads, n_splits, total_rows):
+def _validate_repeats(repeats, roads, total_rows):
     expected = set(roads.tolist())
 
     for repeat in repeats:
@@ -284,17 +293,7 @@ def _validate_repeats(repeats, roads, n_splits, total_rows):
 
 def folds_to_dataframe(repeats, target, groups, bin_edges=DEFAULT_BIN_EDGES):
     """Tabel audit: satu baris per jalan per repeat."""
-    target = np.asarray(target, dtype=float)
-    groups = np.asarray(groups)
-    bins = pci_bins(target, bin_edges)
-    n_bins = len(bin_edges) - 1
-
-    road_n = {}
-    road_counts = {}
-    for road in np.unique(groups):
-        idx = np.flatnonzero(groups == road)
-        road_n[road] = int(len(idx))
-        road_counts[road] = np.bincount(bins[idx], minlength=n_bins).astype(int).tolist()
+    _, _, road_n, road_counts, _ = _road_statistics(target, groups, bin_edges)
 
     rows = []
     for repeat in repeats:
@@ -388,7 +387,7 @@ def compute_wins(summaries, model_order=("rf", "xgb", "ann")):
         for row in summaries[model]["repeats"]:
             by_repeat.setdefault(int(row["repeat"]), {})[model] = float(row["mae"])
 
-    for repeat, values in by_repeat.items():
+    for values in by_repeat.values():
         if not values:
             continue
         winner = min(values, key=lambda name: values[name])
@@ -397,7 +396,7 @@ def compute_wins(summaries, model_order=("rf", "xgb", "ann")):
     return wins
 
 
-def rank_models_repeated(summaries, model_order=("rf", "xgb", "ann")):
+def rank_models_repeated(summaries, model_order=("rf", "xgb", "ann"), wins=None):
     """Ranking berdasarkan mean MAE per repeat dengan 1-SE rule.
 
     Test metrics tidak dipakai di sini.
@@ -405,7 +404,8 @@ def rank_models_repeated(summaries, model_order=("rf", "xgb", "ann")):
     if not summaries:
         raise ValueError("Tidak ada summary model")
 
-    wins = compute_wins(summaries, model_order=model_order)
+    if wins is None:
+        wins = compute_wins(summaries, model_order=model_order)
     models = list(summaries)
 
     best = min(models, key=lambda name: summaries[name]["aggregate"]["mae_mean"])

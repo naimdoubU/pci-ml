@@ -73,7 +73,7 @@ MAE per repeat terendah, yaitu 4.399 poin PCI, dengan standard error
 0.057 sehingga batas 1-SE berada pada 4.456. ANN sebagai peringkat kedua
 berada pada 5.084, di luar batas tersebut, sehingga tidak diperlukan
 penyeimbang (tie-break) untuk menentukan pemenang. Selisih terhadap ANN
-adalah 0.684 poin PCI terhadap rata-rata MAE, dan XGBoost memenangkan
+adalah 0.685 poin PCI terhadap rata-rata MAE, dan XGBoost memenangkan
 9 dari 10 repeat. Pada data uji, XGBoost juga mencatat ketiga metrik
 terbaik di antara model yang dievaluasi, yaitu MAE 2.905, RMSE 4.909,
 dan R² 0.960. Konsistensi kemenangan pada 9 dari 10 repeat menunjukkan
@@ -90,16 +90,16 @@ terbesar per jenis kerusakan adalah sebagai berikut.
 
 | Peringkat | Jenis kerusakan | Mean absolute SHAP | Kontribusi |
 |---|---|---|---|
-| 1 | GATOR_CRACK | 4.350 | 50,8% |
-| 2 | POTHOLES | 2.546 | 29,8% |
-| 3 | RUTTING | 0.466 | 5,4% |
-| 4 | LT_CRACK | 0.418 | 4,9% |
-| 5 | PATCHING | 0.278 | 3,3% |
+| 1 | GATOR_CRACK | 4.350 | 50.8% |
+| 2 | POTHOLES | 2.546 | 29.8% |
+| 3 | RUTTING | 0.466 | 5.4% |
+| 4 | LT_CRACK | 0.418 | 4.9% |
+| 5 | PATCHING | 0.278 | 3.3% |
 
 </div>
 
 Dua jenis kerusakan pertama, GATOR_CRACK dan POTHOLES, menyumbangkan
-80,6% dari total kontribusi yang diatribusikan per jenis kerusakan.
+80.6% dari total kontribusi yang diatribusikan per jenis kerusakan.
 Ketiga jenis berikutnya masing-masing berada jauh di bawahnya, pada
 kisaran 3% sampai 5%. Di luar lima besar, jenis berikutnya
 adalah EDGE_CRACK, RAVELING, dan POLISH_AGG.
@@ -109,7 +109,7 @@ adalah EDGE_CRACK, RAVELING, dan POLISH_AGG.
 Empat fitur agregat hasil rekayasa dilaporkan terpisah karena nilainya
 merupakan penjumlahan kolom kerusakan mentah. Di antara fitur tersebut
 TOTAL_DENSITY memiliki kontribusi terbesar (mean absolute SHAP 11.131,
-atau 40,7% dari total seluruh fitur), diikuti TOTAL_M (3.538), TOTAL_H
+atau 40.7% dari total seluruh fitur), diikuti TOTAL_M (3.538), TOTAL_H
 (3.395), dan TOTAL_L (0.609). Keempatnya sejalan dengan
 makna fisiknya: semakin besar total density kerusakan, semakin rendah
 prediksi PCI. Hasil numerik lengkap tersedia pada folder

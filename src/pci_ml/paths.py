@@ -8,6 +8,8 @@ Semua fungsi menerima `config` (PipelineConfig) yang memiliki atribut
 `dataset`, `split_tag`, dan `cv_tag`.
 """
 
+import json
+from datetime import datetime
 from pathlib import Path
 
 SOURCE_ROOT = Path(__file__).resolve().parents[2]
@@ -16,6 +18,26 @@ SOURCE_DATA_DIR = SOURCE_ROOT / "datasets"
 OUTPUTS_DIR = SOURCE_ROOT / "outputs"
 
 MODEL_SUFFIX = {"rf": ".joblib", "xgb": ".ubj", "ann": ".pt"}
+
+
+def now_str():
+    return datetime.now().strftime("%Y-%m-%d | %H:%M:%S")
+
+
+def rel(path):
+    return Path(path).relative_to(ROOT_DIR).as_posix()
+
+
+def read_json(path):
+    with open(path, encoding="utf-8") as handle:
+        return json.load(handle)
+
+
+def write_json(path, payload, default=None):
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "w", encoding="utf-8") as handle:
+        json.dump(payload, handle, indent=2, ensure_ascii=False, default=default)
 
 
 def make_split_tag(n_seed, test_size, share_tol, pci_min):

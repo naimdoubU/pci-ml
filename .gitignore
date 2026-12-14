@@ -23,35 +23,5 @@ Thumbs.db
 # Secret files
 .env
 
-# Artefak hasil Run All notebook (entry sampingan untuk lampiran)
-notebook_output/
-
-# Lock dan berkas sementara manifest pipeline
+# Lock pipeline
 .pipeline.lock
-manifest.json.tmp
-
-# Skrip verifikasi sampingan (bukan bagian pipeline utama)
-sampingan/
-
-# Log pipeline repeated CV
-logs/
-
-# Artefak smoke test (bukan hasil final)
-models/*/repeated_cv_smoke/
-outputs/*/figures/smoke_*
-
-# Machine learning model files
-# models/
-# models/*.pkl
-# models/*.joblib
-# models/*.onnx
-# models/*.pt
-# models/*.pth
-# models/*.h5
-# wandb/
-# mlruns/
-# windows-models/
-# outputs/
-
-# Markdown files, kecuali README
-!README.md

@@ -34,12 +34,12 @@ model, dan SHAP) dijalankan dengan satu perintah:
 
     uv run pci-ml
 
-Untuk memunculkan daftar argument, jalankan `uv run pci-ml --help`\
+Untuk memunculkan daftar argumen, jalankan `uv run pci-ml --help`\
 Untuk meregenerasi ulang output, jalankan `uv run pci-ml --force`
 
 ### Entry Point 2: Notebook `pci-ml.ipynb`
 
-Notebook akan memuat artefak outputs jika ada. Jika artefak belum ada (folder outputs tidak ada), maka notebook akan menjalankan pipeline sesuai output yang tidak ada.
+Notebook akan memuat artefak outputs per stage jika sudah lengkap. Jika artefak suatu stage belum lengkap, maka notebook akan menjalankan stage tersebut lewat `ensure_stage`.
 
 Untuk menjalankan notebook, dapat menggunakan Jupyter Notebook atau VSCode dengan ekstensi Jupyter. Melakukan `Run All` pada notebook akan menjalankan `split`, `rf`, `xgb`, `ann`, `compare`, dan `shap` secara berurutan.
 

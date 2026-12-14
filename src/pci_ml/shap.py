@@ -1,6 +1,4 @@
-import json
 import warnings
-from datetime import datetime
 from pathlib import Path
 
 import matplotlib.pyplot as plt
@@ -14,7 +12,7 @@ from IPython.display import HTML, Markdown, display
 
 from pci_ml.ann import load_ann, predict_ann
 from pci_ml.data import ENGINEERED_FEATURES, LEVEL_SUFFIXES
-from pci_ml.paths import ROOT_DIR, shap_figure_path, shap_output_dir
+from pci_ml.paths import now_str, rel, shap_figure_path, shap_output_dir, write_json
 from pci_ml.random_forest import load_rf, predict_rf
 from pci_ml.ui import format_table
 from pci_ml.xgboost import load_xgb, predict_xgb
@@ -117,7 +115,6 @@ def _make_explainer(model_key, model, baseline):
 def _shap_values(explainer, explainer_name, features):
     if explainer_name == "DeepExplainer":
         features = torch.as_tensor(features, dtype=torch.float32)
-        return explainer.shap_values(features, check_additivity=False)
     return explainer.shap_values(features, check_additivity=False)
 
 
@@ -168,11 +165,6 @@ def distress_type_table(values, features, feature_names):
             "n_present": int(present.sum()),
             "presence_rate": float(present.mean()),
             "mean_abs_shap": float(np.abs(grouped).mean()),
-            "mean_signed_shap": mean_signed,
-            "mean_pci_reduction_present": (
-                -float(grouped[present].mean()) if present.any() else np.nan
-            ),
-            "mean_pci_reduction_all": -mean_signed,
             "direction": "n/a" if not present.any() else _direction(mean_signed),
         })
 
@@ -181,10 +173,6 @@ def distress_type_table(values, features, feature_names):
     table["share_of_total_contribution"] = (
         table["mean_abs_shap"] / total_abs if total_abs else 0.0
     )
-
-    reduction = table["mean_pci_reduction_present"].clip(lower=0).fillna(0)
-    total_reduction = float(reduction.sum())
-    table["share_of_total_reduction"] = reduction / total_reduction if total_reduction else 0.0
 
     table = table.sort_values(
         ["mean_abs_shap", "distress_type"], ascending=[False, True]
@@ -372,10 +360,10 @@ def save_shap_outputs(result, type_ranking, values_table, config, engineered=Non
             for row in engineered.itertuples()
         ]
     meta["paths"] = {
-        name: str(path.relative_to(ROOT_DIR).as_posix())
+        name: rel(path)
         for name, path in paths.items()
     }
-    meta["created_at"] = datetime.now().strftime("%Y-%m-%d | %H:%M:%S")
+    meta["created_at"] = now_str()
 
     for path in paths.values():
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -386,8 +374,7 @@ def save_shap_outputs(result, type_ranking, values_table, config, engineered=Non
         engineered[ENGINEERED_EXPORT_COLUMNS].to_csv(
             paths["engineered_ranking"], index=False
         )
-    with open(paths["meta"], "w", encoding="utf-8") as file:
-        json.dump(meta, file, indent=2, ensure_ascii=False, default=str)
+    write_json(paths["meta"], meta, default=str)
 
     # Gambar 06 kini menjadi bagian dari stage SHAP, bukan hanya notebook.
     plot_distress_type_importance(

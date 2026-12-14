@@ -1,12 +1,8 @@
-import os
-import json
-from datetime import datetime
 import pandas as pd
 from sklearn.model_selection import GroupShuffleSplit
 
-from pci_ml.paths import SOURCE_DATA_DIR, split_dir
+from pci_ml.paths import now_str, source_dataset_path, split_dir, write_json
 
-source_data_dir = SOURCE_DATA_DIR
 PCI, ROAD_ID, AREA = "PCI", "ROAD_ID", "SEGMENT_AREA"
 METADATA = ["ROAD_NAME", "SEGMENT_ID"]
 
@@ -14,14 +10,13 @@ LEVEL_SUFFIXES = {"TOTAL_L": "_L", "TOTAL_M": "_M", "TOTAL_H": "_H"}
 ENGINEERED_FEATURES = ["TOTAL_DENSITY", *LEVEL_SUFFIXES]
 
 def load_data(filename):
-    path = os.path.join(source_data_dir, filename)
-    return pd.read_excel(path)
+    return pd.read_excel(source_dataset_path(filename))
 
 def clean_data(df):
     excluded = {PCI, ROAD_ID, AREA, *METADATA}
     features = [c for c in df.columns if c not in excluded]
 
-    df = df.drop_duplicates().dropna(subset=[PCI, AREA]).copy()
+    df = df.drop_duplicates().dropna(subset=[PCI, AREA])
     df = df[df[AREA] > 0].copy()
 
     df[PCI] = df[PCI].clip(lower=0, upper=100)
@@ -127,10 +122,9 @@ class DataSplit:
             "features": self.features,
             "n_train": len(train_df),
             "n_test": len(test_df),
-            "created_at": datetime.now().strftime("%Y-%m-%d | %H:%M:%S"),
+            "created_at": now_str(),
         }
-        with open(out_dir / "meta.json", "w", encoding="utf-8") as f:
-            json.dump(meta, f, indent=2)
+        write_json(out_dir / "meta.json", meta)
         return out_dir
 
     # Mulai fungsi splitter

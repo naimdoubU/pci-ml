@@ -3,7 +3,7 @@
 Dokumen ini menjelaskan asal-usul data, cara pembentukan nilai Pavement
 Condition Index (PCI), dan skema kolom berkas masukan pipeline. Ruang
 lingkup dokumen berhenti pada titik data siap dimodelkan. Tahapan
-pemodelan diuraikan pada [docs/pipeline.md](docs/pipeline.md).
+pemodelan diuraikan pada [docs/pipeline.md](pipeline.md).
 
 ## Gambaran Umum Dataset
 

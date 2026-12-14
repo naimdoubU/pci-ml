@@ -1,5 +1,5 @@
 import html
-from IPython.display import HTML, Markdown, display
+from IPython.display import HTML, Image, Markdown, display
 import pandas as pd
 
 TABLE_STYLE = "font-size: 10px; border-collapse: collapse; width: 100%; table-layout: fixed;"
@@ -135,3 +135,23 @@ def repeated_cv_selection_summary(ranked, se, band, tie_break):
         f"1-SE band {band:.2f} | menang {int(best_agg['wins'])}/{repeats} repeat | "
         f"{tie_text}. Selisih CV MAE terhadap peringkat kedua: {margin:.2f}."
     )
+
+
+def show_model_stage(summary, explanations, root_dir):
+    """Tampilkan ringkasan lengkap satu stage model di notebook."""
+    folds_done = len(summary["repeats"]) * summary["protocol"]["folds"]
+    print(
+        f"{summary['name']} | status complete | "
+        f"{len(summary['repeats'])}/{summary['protocol']['repeats']} repeat | "
+        f"{folds_done} fold"
+    )
+    display(Markdown(repeated_cv_metric_line(summary)))
+    display(HTML(param_table(summary["params"], summary["search_space"], explanations)))
+
+    figure_mae = root_dir / summary["artifacts"]["figure_mae"]
+    figure_oof = root_dir / summary["artifacts"]["figure_oof"]
+    print(f"Artefak      : {summary['artifacts']['summary']}")
+    print(f"Gambar MAE   : {summary['artifacts']['figure_mae']}")
+    print(f"Gambar OOF   : {summary['artifacts']['figure_oof']}")
+    display(Image(filename=str(figure_mae), width=650))
+    display(Image(filename=str(figure_oof), width=600))

@@ -1,9 +1,7 @@
-from sklearn.model_selection import cross_val_predict
 from xgboost import XGBRegressor
 
-from pci_ml.cv import mean_fold_mae
-from pci_ml.paths import ROOT_DIR, model_path
-from pci_ml.ui import param_table
+from pci_ml.cv import best_sklearn_candidate
+from pci_ml.paths import model_path
 
 def make_xgb(params, seed, n_jobs=None):
     params = dict(params)
@@ -13,17 +11,7 @@ def make_xgb(params, seed, n_jobs=None):
 
 # Hyperparameter tuning xgb
 def best_xgb_candidate(candidates, features, target, seed, cv):
-    best_mae, best_params, best_oof = float("inf"), None, None
-
-    for params in candidates:
-        model = make_xgb(params, seed)
-        oof = cross_val_predict(model, features, target, cv=cv, n_jobs=-1)
-        mae = mean_fold_mae(target, oof, cv)
-
-        if mae < best_mae:
-            best_mae, best_params, best_oof = mae, params, oof
-
-    return best_mae, best_params, best_oof
+    return best_sklearn_candidate(make_xgb, candidates, features, target, seed, cv)
 
 # Save dan load model xgb
 def xgb_path(config):
