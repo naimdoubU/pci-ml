@@ -11,13 +11,14 @@ adalah *Random Forest* (RF), XGBoost, dan *Artificial Neural Network* (ANN).
 
 [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/naimdoubU/pci-ml/blob/master/predict.ipynb)
 
-Untuk mencoba prediksi nilai PCI menggunakan model terlatih (`xgb`, `rf`, atau
-`ann`) tanpa instalasi lokal maupun pelatihan ulang, buka notebook
-`predict.ipynb` di Google Colab melalui tombol di atas. Notebook menerima
-berkas `.xlsx` atau `.csv` sesuai skema `datasets/pci-ml-26.xlsx`, dan
-menyediakan opsi data hold-out test serta data demo sintetis.
+Prediksi nilai PCI menggunakan model terlatih (`xgb`, `rf`, atau `ann`) dapat
+dijalankan langsung di Google Colab melalui notebook `predict.ipynb`. Masukan
+dapat berupa berkas `.xlsx`/`.csv` yang diunggah (mengikuti skema
+`datasets/pci-ml-26.xlsx`), data *hold-out test*, atau data demo sintetis.
 
-## Prasyarat dan Instalasi
+## Mereplikasi Penelitian
+
+### Prasyarat dan Instalasi
 
 Prasyarat untuk mereplikasi eksperimen secara lokal meliputi **uv** (`0.13.x`) dan **Python 3.12**.
 
@@ -33,10 +34,6 @@ Setelah terminal ditutup dan dibuka ulang, dependensi proyek dipasang dari folde
 
     uv sync
 
-
-
-## Mereplikasi Penelitian
-
 ### Entry Point 1: CLI
 
 Pipeline lengkap (split, tuning, Repeated CV, final fit, perbandingan
@@ -49,7 +46,7 @@ Untuk meregenerasi ulang output, jalankan `uv run pci-ml --force`
 
 ### Entry Point 2: Notebook `pci-ml.ipynb`
 
-Notebook akan memuat artefak outputs per stage jika sudah lengkap. Jika artefak suatu stage belum lengkap, maka notebook akan menjalankan stage tersebut lewat `stage_run` beserta fungsi sub-tahapnya.
+Notebook akan memuat outputs jika sudah ada. Jika output yang tersedia tidak ada/sesuai, maka notebook bisa menjalankan pipeline sesuai tahapannya.
 
 Untuk menjalankan notebook, dapat menggunakan Jupyter Notebook atau VSCode dengan ekstensi Jupyter. Melakukan `Run All` pada notebook akan menjalankan `split`, `rf`, `xgb`, `ann`, `compare`, dan `shap` secara berurutan.
 
