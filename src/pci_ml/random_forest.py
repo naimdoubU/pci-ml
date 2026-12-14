@@ -1,4 +1,5 @@
 import joblib
+import numpy as np
 from sklearn.ensemble import RandomForestRegressor
 
 from pci_ml.cv import best_sklearn_candidate
@@ -29,7 +30,7 @@ def load_rf(config):
     return joblib.load(rf_path(config))
 
 def predict_rf(model, features):
-    return model.predict(features)
+    return np.clip(model.predict(features), 0.0, 100.0)
 
 # RF hyperparameter table
 RF_PARAM_EXPLANATIONS = {

@@ -41,7 +41,7 @@ def best_sklearn_candidate(make_estimator, candidates, features, target, seed, c
 
     for params in candidates:
         estimator = make_estimator(params, seed)
-        oof = cross_val_predict(estimator, features, target, cv=cv, n_jobs=-1)
+        oof = np.clip(cross_val_predict(estimator, features, target, cv=cv, n_jobs=-1), 0.0, 100.0)
         mae = mean_fold_mae(target, oof, cv)
 
         if mae < best_mae:

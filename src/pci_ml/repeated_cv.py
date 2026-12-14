@@ -65,7 +65,7 @@ from pci_ml.paths import (
     write_json,
 )
 from pci_ml.plots import plot_data_dist, plot_repeated_cv
-from pci_ml.random_forest import best_rf_candidate, make_rf, save_rf
+from pci_ml.random_forest import best_rf_candidate, make_rf, predict_rf, save_rf
 from pci_ml.shap import (
     build_shap_values_table,
     distress_type_table,
@@ -74,7 +74,7 @@ from pci_ml.shap import (
     save_shap_outputs,
     shap_artifact_paths,
 )
-from pci_ml.xgboost import best_xgb_candidate, make_xgb, save_xgb
+from pci_ml.xgboost import best_xgb_candidate, make_xgb, predict_xgb, save_xgb
 
 MODEL_NAMES = {"rf": "Random Forest", "xgb": "XGBoost", "ann": "ANN"}
 MODEL_ORDER = ("rf", "xgb", "ann")
@@ -145,10 +145,10 @@ def _tune_ann(candidates, features, target, groups, seed, tuning_folds):
     )
 
 
-def _fit_predict_sklearn(make_fn, params, x_train, y_train, x_valid, groups, model_seed, n_jobs):
+def _fit_predict_sklearn(make_fn, predict_fn, params, x_train, y_train, x_valid, groups, model_seed, n_jobs):
     estimator = make_fn(params, model_seed, n_jobs=n_jobs)
     estimator.fit(x_train, y_train)
-    return estimator, estimator.predict(x_valid)
+    return estimator, predict_fn(estimator, x_valid)
 
 
 def _fit_predict_ann(params, x_train, y_train, x_valid, groups, model_seed, n_jobs):
@@ -163,14 +163,14 @@ MODEL_SPECS = {
     "rf": {
         "tune": _tune_rf,
         "fit_predict": lambda params, x_tr, y_tr, x_va, groups, seed, n_jobs: _fit_predict_sklearn(
-            make_rf, params, x_tr, y_tr, x_va, groups, seed, n_jobs
+            make_rf, predict_rf, params, x_tr, y_tr, x_va, groups, seed, n_jobs
         ),
         "save": lambda estimator, config, features: save_rf(estimator, config),
     },
     "xgb": {
         "tune": _tune_xgb,
         "fit_predict": lambda params, x_tr, y_tr, x_va, groups, seed, n_jobs: _fit_predict_sklearn(
-            make_xgb, params, x_tr, y_tr, x_va, groups, seed, n_jobs
+            make_xgb, predict_xgb, params, x_tr, y_tr, x_va, groups, seed, n_jobs
         ),
         "save": lambda estimator, config, features: save_xgb(estimator, config),
     },

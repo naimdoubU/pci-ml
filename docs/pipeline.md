@@ -91,7 +91,8 @@ Data latih dibagi berdasarkan ruas jalan (ROAD_ID) ke dalam 5 fold, lalu
 pembagian diulang sebanyak 10 repeat dengan susunan berbeda setiap kali.
 Pada setiap fold, model dilatih menggunakan ruas jalan lain dan diuji pada
 ruas yang ditahan, sehingga diperoleh prediksi out-of-fold untuk seluruh
-data latih pada setiap repeat. Pembagian fold dijaga seimbang dari segi
+data latih pada setiap repeat. Nilai prediksi dari seluruh model dibatasi
+pada rentang fisik PCI 0 sampai 100. Pembagian fold dijaga seimbang dari segi
 ukuran dan sebaran bin PCI (0-20, 20-40, 40-60, 60-80, 80-100, dan 100).
 
 Hasil tahap ini adalah ringkasan hasil repeated stratified group CV dan grafik performa setiap model di masing-masing folder model:
@@ -128,7 +129,9 @@ adalah XGBoost. Angka lengkap peringkat tercantum pada [Berkas Hasil Pipeline](r
 Tujuan tahap ini menjelaskan faktor apa saja yang paling memengaruhi
 prediksi model terpilih pada data uji. Nilai SHAP dihitung untuk setiap
 fitur dan setiap segmen uji, dengan baseline berupa segmen tanpa kerusakan
-semua bernilai nol. Nilai SHAP kemudian diagregasikan per jenis kerusakan
+semua bernilai nol. Nilai SHAP dihitung dari output mentah model sebelum
+pembatasan rentang 0 sampai 100 agar sifat aditif dan kontribusi fitur tetap
+terjaga. Nilai SHAP kemudian diagregasikan per jenis kerusakan
 (19 jenis) dan dilaporkan terpisah untuk empat fitur agregat hasil
 rekayasa, karena fitur agregat merupakan penjumlahan fitur mentah.
 
@@ -191,8 +194,8 @@ menghapus folder `outputs/pci-ml-26/n100_t0.2_s0.01_p0/f5_r10_s42_ti20/`
 dan menjalankan semua stage. Karena pengecekan tidak memakai hash, perubahan
 pada isi dataset dengan nama berkas sama tidak terdeteksi otomatis —
 `--force` adalah jalan keluarnya. Lock `O_CREAT|O_EXCL` mencegah dua proses
-menulis artefak bersamaan. Notebook memakai `ensure_stage` yang sama dan
-tidak menulis lock maupun `config.json` selama semua stage lengkap.
+menulis artefak bersamaan. Notebook memakai `is_stage_complete` dan `stage_run` yang sama serta tidak menulis
+lock maupun `config.json` selama semua stage lengkap.
 
 Hasil dapat direproduksi karena semua sumber acakan memakai seed tetap:
 seed pencarian split, seed pembuatan fold per repeat, seed penarikan

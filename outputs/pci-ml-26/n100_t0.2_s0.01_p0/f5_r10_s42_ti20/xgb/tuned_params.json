@@ -10,8 +10,8 @@
     "gamma": 0.3,
     "colsample_bytree": 0.7
   },
-  "best_mae": 4.494835524874828,
+  "best_mae": 4.4613600687947645,
   "n_iter": 20,
   "tuning_folds": "repeat_1",
-  "tuned_at": "2026-12-14 | 17:34:56"
+  "tuned_at": "2026-12-14 | 19:10:48"
 }

@@ -21,8 +21,8 @@ repeat tempat model tersebut memiliki MAE terendah.
 
 | Peringkat | Model | CV MAE mean ± SD | CV RMSE mean | CV R² mean | Menang | Test MAE | Test RMSE | Test R² |
 |---|---|---|---|---|---|---|---|---|
-| 1 | XGBoost | 4.399 ± 0.179 | 7.339 | 0.907 | 9/10 | 2.905 | 4.909 | 0.960 |
-| 2 | ANN | 5.084 ± 0.411 | 8.633 | 0.871 | 1/10 | 3.105 | 4.997 | 0.959 |
+| 1 | XGBoost | 4.357 ± 0.180 | 7.325 | 0.907 | 10/10 | 2.855 | 4.908 | 0.960 |
+| 2 | ANN | 5.084 ± 0.411 | 8.633 | 0.871 | 0/10 | 3.105 | 4.997 | 0.959 |
 | 3 | RF | 5.941 ± 0.124 | 9.120 | 0.856 | 0/10 | 3.952 | 6.212 | 0.937 |
 
 </div>
@@ -50,8 +50,8 @@ tinggi secara konsisten.
 
 ![Scatter plot prediksi OOF repeat median model Random Forest](../outputs/pci-ml-26/n100_t0.2_s0.01_p0/f5_r10_s42_ti20/rf/03b_prediksi_oof_rf.png)
 
-Model XGBoost memiliki MAE per repeat terendah pada 9 dari 10 repeat.
-Sebaran MAE antar-repeat adalah 0.179 poin PCI, atau kurang dari 5% dari
+Model XGBoost memiliki MAE per repeat terendah pada seluruh 10 repeat.
+Sebaran MAE antar-repeat adalah 0.180 poin PCI, atau kurang dari 5% dari
 rata-ratanya.
 
 ![Diagram batang MAE per repeat model XGBoost](../outputs/pci-ml-26/n100_t0.2_s0.01_p0/f5_r10_s42_ti20/xgb/04a_mae_per_repeat_xgb.png)
@@ -69,14 +69,14 @@ lebih tidak konsisten antar-repeat dibandingkan dua model lainnya.
 ## Model Terbaik
 
 Model terpilih adalah XGBoost. Pemilihan dilakukan berdasarkan rata-rata
-MAE per repeat terendah, yaitu 4.399 poin PCI, dengan standard error
-0.057 sehingga batas 1-SE berada pada 4.456. ANN sebagai peringkat kedua
+MAE per repeat terendah, yaitu 4.357 poin PCI, dengan standard error
+0.057 sehingga batas 1-SE berada pada 4.414. ANN sebagai peringkat kedua
 berada pada 5.084, di luar batas tersebut, sehingga tidak diperlukan
 penyeimbang (tie-break) untuk menentukan pemenang. Selisih terhadap ANN
-adalah 0.685 poin PCI terhadap rata-rata MAE, dan XGBoost memenangkan
-9 dari 10 repeat. Pada data uji, XGBoost juga mencatat ketiga metrik
-terbaik di antara model yang dievaluasi, yaitu MAE 2.905, RMSE 4.909,
-dan R² 0.960. Konsistensi kemenangan pada 9 dari 10 repeat menunjukkan
+adalah 0.727 poin PCI terhadap rata-rata MAE, dan XGBoost memenangkan
+10 dari 10 repeat. Pada data uji, XGBoost juga mencatat ketiga metrik
+terbaik di antara model yang dievaluasi, yaitu MAE 2.855, RMSE 4.908,
+dan R² 0.960. Konsistensi kemenangan pada seluruh 10 repeat menunjukkan
 keunggulan XGBoost tidak bergantung pada satu pembagian fold tertentu.
 
 ## Analisis SHAP

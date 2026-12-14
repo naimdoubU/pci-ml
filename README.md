@@ -39,7 +39,7 @@ Untuk meregenerasi ulang output, jalankan `uv run pci-ml --force`
 
 ### Entry Point 2: Notebook `pci-ml.ipynb`
 
-Notebook akan memuat artefak outputs per stage jika sudah lengkap. Jika artefak suatu stage belum lengkap, maka notebook akan menjalankan stage tersebut lewat `ensure_stage`.
+Notebook akan memuat artefak outputs per stage jika sudah lengkap. Jika artefak suatu stage belum lengkap, maka notebook akan menjalankan stage tersebut lewat `stage_run` beserta fungsi sub-tahapnya.
 
 Untuk menjalankan notebook, dapat menggunakan Jupyter Notebook atau VSCode dengan ekstensi Jupyter. Melakukan `Run All` pada notebook akan menjalankan `split`, `rf`, `xgb`, `ann`, `compare`, dan `shap` secara berurutan.
 

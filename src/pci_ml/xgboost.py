@@ -1,3 +1,4 @@
+import numpy as np
 from xgboost import XGBRegressor
 
 from pci_ml.cv import best_sklearn_candidate
@@ -29,7 +30,7 @@ def load_xgb(config):
     return model
 
 def predict_xgb(model, features):
-    return model.predict(features)
+    return np.clip(model.predict(features), 0.0, 100.0)
 
 # XGB hyperparameter table
 XGB_PARAM_EXPLANATIONS = {
