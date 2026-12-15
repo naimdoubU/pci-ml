@@ -1,8 +1,11 @@
 import html
-from IPython.display import HTML, Image, Markdown, display
-import pandas as pd
 
-TABLE_STYLE = "font-size: 10px; border-collapse: collapse; width: 100%; table-layout: fixed;"
+import pandas as pd
+from IPython.display import HTML, Image, Markdown, display
+
+TABLE_STYLE = (
+    "font-size: 10px; border-collapse: collapse; width: 100%; table-layout: fixed;"
+)
 CELL_STYLE = "padding: 2px 3px; word-break: break-word;"
 
 
@@ -15,12 +18,16 @@ def _cell(tag, value, align, bold=False):
 
 # Fungsi dasar formatting tabel
 def format_table(headers, rows, aligns=None, center=False, bold_rows=None):
-    aligns = ["center"] * len(headers) if center else (aligns or ["left"] * len(headers))
+    aligns = (
+        ["center"] * len(headers) if center else (aligns or ["left"] * len(headers))
+    )
     bold_rows = set(bold_rows or [])
 
     head = "".join(_cell("th", h, a) for h, a in zip(headers, aligns))
     body = "".join(
-        "<tr>" + "".join(_cell("td", v, a, i in bold_rows) for v, a in zip(row, aligns)) + "</tr>"
+        "<tr>"
+        + "".join(_cell("td", v, a, i in bold_rows) for v, a in zip(row, aligns))
+        + "</tr>"
         for i, row in enumerate(rows)
     )
 
@@ -36,7 +43,11 @@ def format_table(headers, rows, aligns=None, center=False, bold_rows=None):
 def df_preview(df_input, n_rows=5, left_count=6, right_count=1):
 
     more_rows = len(df_input) > 2 * n_rows
-    df_head = pd.concat([df_input.head(n_rows), df_input.tail(n_rows)]) if more_rows else df_input
+    df_head = (
+        pd.concat([df_input.head(n_rows), df_input.tail(n_rows)])
+        if more_rows
+        else df_input
+    )
 
     if df_head.shape[1] > (left_count + right_count):
         left_cols = df_head.iloc[:, :left_count]
@@ -81,9 +92,10 @@ def param_table(best_params, search_space, explanations):
 # Tampilan repeated stratified group CV
 # ---------------------------------------------------------------------------
 
+
 def repeated_cv_metric_line(summary):
     """Satu baris ringkas metrik repeated CV untuk satu model."""
-    agg = summary['aggregate']
+    agg = summary["aggregate"]
     return (
         f"CV MAE {agg['mae_mean']:.2f} ± "
         f"{agg['mae_sd']:.2f} | "
@@ -96,36 +108,56 @@ def repeated_cv_comparison_table(ranked):
     """Tabel perbandingan model dari summary repeated CV."""
     rows = []
     for name, summary in ranked:
-        agg = summary['aggregate']
-        test = summary['test']
-        repeats = summary['protocol']['repeats']
-        rows.append([
-            summary['name'],
-            f"{agg['mae_mean']:.2f} ± {agg['mae_sd']:.2f}",
-            f"{agg['rmse_mean']:.2f}",
-            f"{agg['r2_mean']:.3f}",
-            f"{int(agg['wins'])}/{repeats}",
-            f"{test['mae']:.2f}",
-            f"{test['rmse']:.2f}",
-            f"{test['r2']:.3f}",
-        ])
+        agg = summary["aggregate"]
+        test = summary["test"]
+        repeats = summary["protocol"]["repeats"]
+        rows.append(
+            [
+                summary["name"],
+                f"{agg['mae_mean']:.2f} ± {agg['mae_sd']:.2f}",
+                f"{agg['rmse_mean']:.2f}",
+                f"{agg['r2_mean']:.3f}",
+                f"{int(agg['wins'])}/{repeats}",
+                f"{test['mae']:.2f}",
+                f"{test['rmse']:.2f}",
+                f"{test['r2']:.3f}",
+            ]
+        )
 
     return format_table(
-        ["Model", "CV MAE", "CV RMSE", "CV R²", "Menang", "Test MAE", "Test RMSE", "Test R²"],
+        [
+            "Model",
+            "CV MAE",
+            "CV RMSE",
+            "CV R²",
+            "Menang",
+            "Test MAE",
+            "Test RMSE",
+            "Test R²",
+        ],
         rows,
-        aligns=["left", "center", "center", "center", "center", "center", "center", "center"],
+        aligns=[
+            "left",
+            "center",
+            "center",
+            "center",
+            "center",
+            "center",
+            "center",
+            "center",
+        ],
         bold_rows=[0],
     )
 
 
 def repeated_cv_selection_summary(ranked, se, band, tie_break):
     best_key, best_summary = ranked[0]
-    best_name = best_summary['name']
-    best_agg = best_summary['aggregate']
-    repeats = best_summary['protocol']['repeats']
+    best_name = best_summary["name"]
+    best_agg = best_summary["aggregate"]
+    repeats = best_summary["protocol"]["repeats"]
     margin = 0.0
     if len(ranked) > 1:
-        margin = ranked[1][1]['aggregate']['mae_mean'] - best_agg['mae_mean']
+        margin = ranked[1][1]["aggregate"]["mae_mean"] - best_agg["mae_mean"]
 
     tie_text = "tie-break dipakai" if tie_break else "tidak ada tie-break"
     return (

@@ -66,7 +66,9 @@ class _AnnPciModel(torch.nn.Module):
 
 def resolve_model(model_name):
     if model_name not in MODELS:
-        raise ValueError(f"Model tidak dikenal: {model_name}. Pilihan: {sorted(MODELS)}")
+        raise ValueError(
+            f"Model tidak dikenal: {model_name}. Pilihan: {sorted(MODELS)}"
+        )
     return model_name
 
 
@@ -140,7 +142,9 @@ def explain_model(best_model_name, config, test_features, feature_names):
             f"Bentuk nilai SHAP {values.shape} tidak cocok dengan data {test_features.shape}."
         )
 
-    predicted = np.asarray(predict_model(model, test_features), dtype="float64").reshape(-1)
+    predicted = np.asarray(
+        predict_model(model, test_features), dtype="float64"
+    ).reshape(-1)
     return {
         "model": model_name,
         "model_key": model_key,
@@ -159,14 +163,16 @@ def distress_type_table(values, features, feature_names):
         grouped = values[:, indices].sum(axis=1)
         present = features[:, indices].sum(axis=1) > 0
         mean_signed = float(grouped.mean())
-        rows.append({
-            "distress_type": name,
-            "n_severity_columns": len(indices),
-            "n_present": int(present.sum()),
-            "presence_rate": float(present.mean()),
-            "mean_abs_shap": float(np.abs(grouped).mean()),
-            "direction": "n/a" if not present.any() else _direction(mean_signed),
-        })
+        rows.append(
+            {
+                "distress_type": name,
+                "n_severity_columns": len(indices),
+                "n_present": int(present.sum()),
+                "presence_rate": float(present.mean()),
+                "mean_abs_shap": float(np.abs(grouped).mean()),
+                "direction": "n/a" if not present.any() else _direction(mean_signed),
+            }
+        )
 
     table = pd.DataFrame(rows)
     total_abs = float(table["mean_abs_shap"].sum())
@@ -187,11 +193,13 @@ def engineered_table(values, feature_names):
     total = float(mean_abs_all.sum())
     indices = [i for i, name in enumerate(feature_names) if name in ENGINEERED_FEATURES]
 
-    table = pd.DataFrame({
-        "feature": [feature_names[i] for i in indices],
-        "mean_abs_shap": mean_abs_all[indices],
-        "mean_signed_shap": mean_signed_all[indices],
-    })
+    table = pd.DataFrame(
+        {
+            "feature": [feature_names[i] for i in indices],
+            "mean_abs_shap": mean_abs_all[indices],
+            "mean_signed_shap": mean_signed_all[indices],
+        }
+    )
     table["share_of_all_features"] = table["mean_abs_shap"] / total if total else 0.0
     table["direction"] = table["mean_signed_shap"].map(_direction)
 
@@ -221,36 +229,49 @@ def build_shap_values_table(result, road_info=None, actual=None):
         rows["actual"] = actual
 
     rows["base_value"] = np.full(n_rows, result["base_value"])
-    rows.update({
-        f"shap_{name}": values[:, index]
-        for index, name in enumerate(result["feature_names"])
-    })
+    rows.update(
+        {
+            f"shap_{name}": values[:, index]
+            for index, name in enumerate(result["feature_names"])
+        }
+    )
     rows["sum_shap"] = values.sum(axis=1)
     rows["reconstructed_prediction"] = result["base_value"] + rows["sum_shap"]
-    rows["reconstruction_error"] = result["predicted"] - rows["reconstructed_prediction"]
+    rows["reconstruction_error"] = (
+        result["predicted"] - rows["reconstructed_prediction"]
+    )
     return pd.DataFrame(rows)
 
 
 def _display_table(title, headers, rows, aligns):
-    display(HTML(
-        f"<div style='font-weight: 600; margin: 4px 0;'>{title}</div>"
-        + format_table(headers, rows, aligns=aligns)
-    ))
+    display(
+        HTML(
+            f"<div style='font-weight: 600; margin: 4px 0;'>{title}</div>"
+            + format_table(headers, rows, aligns=aligns)
+        )
+    )
 
 
 def show_shap_summary(result):
-    display(Markdown(
-        f"**Model:** {result['model']} | "
-        f"**Explainer:** {result['explainer']} | "
-        f"**Baseline tanpa kerusakan:** {result['baseline_pci']:.2f} PCI | "
-        f"**Sampel test:** {len(result['values'])} baris"
-    ))
+    display(
+        Markdown(
+            f"**Model:** {result['model']} | "
+            f"**Explainer:** {result['explainer']} | "
+            f"**Baseline tanpa kerusakan:** {result['baseline_pci']:.2f} PCI | "
+            f"**Sampel test:** {len(result['values'])} baris"
+        )
+    )
 
 
 def show_shap_tables(type_ranking, engineered):
     rows = [
-        [int(row.rank), row.distress_type, f"{row.mean_abs_shap:.4f}",
-         f"{row.share_of_total_contribution:.2%}", row.direction]
+        [
+            int(row.rank),
+            row.distress_type,
+            f"{row.mean_abs_shap:.4f}",
+            f"{row.share_of_total_contribution:.2%}",
+            row.direction,
+        ]
         for row in type_ranking.itertuples()
     ]
     _display_table(
@@ -261,8 +282,13 @@ def show_shap_tables(type_ranking, engineered):
     )
 
     rows = [
-        [int(row.rank), row.feature, f"{row.mean_abs_shap:.4f}",
-         f"{row.share_of_all_features:.2%}", row.direction]
+        [
+            int(row.rank),
+            row.feature,
+            f"{row.mean_abs_shap:.4f}",
+            f"{row.share_of_all_features:.2%}",
+            row.direction,
+        ]
         for row in engineered.itertuples()
     ]
     _display_table(
@@ -284,10 +310,15 @@ def _finish_figure(fig, save_path, show):
         plt.close(fig)
 
 
-def plot_distress_type_importance(table, model_name, baseline_pci, save_path=None, show=False):
+def plot_distress_type_importance(
+    table, model_name, baseline_pci, save_path=None, show=False
+):
     data = table.iloc[::-1]
     values = data["mean_abs_shap"]
-    labels = [f"{int(rank)}. {name}" for rank, name in zip(data["rank"], data["distress_type"])]
+    labels = [
+        f"{int(rank)}. {name}"
+        for rank, name in zip(data["rank"], data["distress_type"])
+    ]
 
     fig, ax = plt.subplots(figsize=(11, 8))
     bars = ax.barh(labels, values, color="#3b7ea1")
@@ -359,10 +390,7 @@ def save_shap_outputs(result, type_ranking, values_table, config, engineered=Non
             }
             for row in engineered.itertuples()
         ]
-    meta["paths"] = {
-        name: rel(path)
-        for name, path in paths.items()
-    }
+    meta["paths"] = {name: rel(path) for name, path in paths.items()}
     meta["created_at"] = now_str()
 
     for path in paths.values():
@@ -378,7 +406,10 @@ def save_shap_outputs(result, type_ranking, values_table, config, engineered=Non
 
     # Gambar 06 kini menjadi bagian dari stage SHAP, bukan hanya notebook.
     plot_distress_type_importance(
-        type_ranking, result["model"], result["baseline_pci"],
-        save_path=paths["type_plot"], show=False,
+        type_ranking,
+        result["model"],
+        result["baseline_pci"],
+        save_path=paths["type_plot"],
+        show=False,
     )
     return paths

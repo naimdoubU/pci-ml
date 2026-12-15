@@ -4,6 +4,7 @@ from xgboost import XGBRegressor
 from pci_ml.cv import best_sklearn_candidate
 from pci_ml.paths import model_path
 
+
 def make_xgb(params, seed, n_jobs=None):
     params = dict(params)
     params.pop("n_jobs", None)
@@ -14,9 +15,11 @@ def make_xgb(params, seed, n_jobs=None):
 def best_xgb_candidate(candidates, features, target, seed, cv):
     return best_sklearn_candidate(make_xgb, candidates, features, target, seed, cv)
 
+
 # Save dan load model xgb
 def xgb_path(config):
     return model_path("xgb", config)
+
 
 def save_xgb(model, config):
     path = xgb_path(config)
@@ -24,13 +27,16 @@ def save_xgb(model, config):
     model.save_model(path)
     return path
 
+
 def load_xgb(config):
     model = XGBRegressor()
     model.load_model(xgb_path(config))
     return model
 
+
 def predict_xgb(model, features):
     return np.clip(model.predict(features), 0.0, 100.0)
+
 
 # XGB hyperparameter table
 XGB_PARAM_EXPLANATIONS = {

@@ -6,12 +6,10 @@ Splitter di sini melakukan randomisasi pada level jalan, lalu menyeimbangkan
 ukuran fold dan proporsi bin PCI dengan local search.
 """
 
-
 import math
 
 import numpy as np
 import pandas as pd
-
 from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
 from sklearn.model_selection import cross_val_predict
 
@@ -30,10 +28,14 @@ def score_prediction(actual, predicted):
 def mean_fold_mae(actual, predicted, folds):
     actual = np.asarray(actual)
     predicted = np.asarray(predicted)
-    return float(np.mean([
-        score_prediction(actual[valid_idx], predicted[valid_idx])["mae"]
-        for _, valid_idx in folds
-    ]))
+    return float(
+        np.mean(
+            [
+                score_prediction(actual[valid_idx], predicted[valid_idx])["mae"]
+                for _, valid_idx in folds
+            ]
+        )
+    )
 
 
 def best_sklearn_candidate(make_estimator, candidates, features, target, seed, cv):
@@ -41,7 +43,9 @@ def best_sklearn_candidate(make_estimator, candidates, features, target, seed, c
 
     for params in candidates:
         estimator = make_estimator(params, seed)
-        oof = np.clip(cross_val_predict(estimator, features, target, cv=cv, n_jobs=-1), 0.0, 100.0)
+        oof = np.clip(
+            cross_val_predict(estimator, features, target, cv=cv, n_jobs=-1), 0.0, 100.0
+        )
         mae = mean_fold_mae(target, oof, cv)
 
         if mae < best_mae:
@@ -92,7 +96,16 @@ def _initial_assignment(roads, road_n, n_splits, rng):
     return assignment
 
 
-def _loss(assignment, roads, road_n, road_counts, n_splits, target_counts, target_rows, size_weight):
+def _loss(
+    assignment,
+    roads,
+    road_n,
+    road_counts,
+    n_splits,
+    target_counts,
+    target_rows,
+    size_weight,
+):
     fold_counts = np.zeros((n_splits, len(target_counts)), dtype=float)
     fold_rows = np.zeros(n_splits, dtype=float)
 
@@ -105,12 +118,30 @@ def _loss(assignment, roads, road_n, road_counts, n_splits, target_counts, targe
     return float(bin_term + row_term)
 
 
-def _local_search(assignment, roads, road_n, road_counts, n_splits,
-                  target_counts, target_rows, size_weight, rng,
-                  max_iter=20000, patience=2000):
+def _local_search(
+    assignment,
+    roads,
+    road_n,
+    road_counts,
+    n_splits,
+    target_counts,
+    target_rows,
+    size_weight,
+    rng,
+    max_iter=20000,
+    patience=2000,
+):
     assignment = assignment.copy()
-    current = _loss(assignment, roads, road_n, road_counts, n_splits,
-                    target_counts, target_rows, size_weight)
+    current = _loss(
+        assignment,
+        roads,
+        road_n,
+        road_counts,
+        n_splits,
+        target_counts,
+        target_rows,
+        size_weight,
+    )
     no_improvement = 0
 
     min_roads = max(1, min(3, len(roads) // n_splits))
@@ -127,8 +158,16 @@ def _local_search(assignment, roads, road_n, road_counts, n_splits,
                 continue
 
             assignment[road_pos] = new_fold
-            candidate = _loss(assignment, roads, road_n, road_counts, n_splits,
-                              target_counts, target_rows, size_weight)
+            candidate = _loss(
+                assignment,
+                roads,
+                road_n,
+                road_counts,
+                n_splits,
+                target_counts,
+                target_rows,
+                size_weight,
+            )
             if candidate < current - 1e-12:
                 current = candidate
                 no_improvement = 0
@@ -143,8 +182,16 @@ def _local_search(assignment, roads, road_n, road_counts, n_splits,
                 continue
 
             assignment[a], assignment[b] = fold_b, fold_a
-            candidate = _loss(assignment, roads, road_n, road_counts, n_splits,
-                              target_counts, target_rows, size_weight)
+            candidate = _loss(
+                assignment,
+                roads,
+                road_n,
+                road_counts,
+                n_splits,
+                target_counts,
+                target_rows,
+                size_weight,
+            )
             if candidate < current - 1e-12:
                 current = candidate
                 no_improvement = 0
@@ -159,10 +206,9 @@ def _local_search(assignment, roads, road_n, road_counts, n_splits,
 
 
 def _repeat_key(folds, n_splits):
-    return tuple(sorted(
-        tuple(sorted(folds[fold]["valid_roads"]))
-        for fold in range(n_splits)
-    ))
+    return tuple(
+        sorted(tuple(sorted(folds[fold]["valid_roads"])) for fold in range(n_splits))
+    )
 
 
 def make_repeated_stratified_group_folds(
@@ -192,9 +238,13 @@ def make_repeated_stratified_group_folds(
     if len(df) != len(target) or len(df) != len(groups):
         raise ValueError("Panjang df, target, dan groups harus sama")
 
-    roads, road_index, road_n, road_counts, bins = _road_statistics(target, groups, bin_edges)
+    roads, road_index, road_n, road_counts, bins = _road_statistics(
+        target, groups, bin_edges
+    )
     if len(roads) < n_splits:
-        raise ValueError(f"Jumlah jalan ({len(roads)}) lebih kecil dari n_splits ({n_splits})")
+        raise ValueError(
+            f"Jumlah jalan ({len(roads)}) lebih kecil dari n_splits ({n_splits})"
+        )
 
     n_bins = len(bin_edges) - 1
     total_rows = len(df)
@@ -210,8 +260,15 @@ def make_repeated_stratified_group_folds(
             rng = np.random.default_rng(seed + repeat * 1000 + attempt)
             assignment = _initial_assignment(roads, road_n, n_splits, rng)
             assignment, loss = _local_search(
-                assignment, roads, road_n, road_counts, n_splits,
-                target_counts, target_rows, size_weight, rng,
+                assignment,
+                roads,
+                road_n,
+                road_counts,
+                n_splits,
+                target_counts,
+                target_rows,
+                size_weight,
+                rng,
                 max_iter=max_iter,
             )
 
@@ -223,21 +280,25 @@ def make_repeated_stratified_group_folds(
 
                 valid_idx = np.concatenate([road_index[road] for road in valid_roads])
                 valid_idx.sort()
-                train_idx = np.setdiff1d(np.arange(total_rows), valid_idx, assume_unique=True)
+                train_idx = np.setdiff1d(
+                    np.arange(total_rows), valid_idx, assume_unique=True
+                )
 
                 fold_counts = np.zeros(n_bins, dtype=int)
                 for road in valid_roads:
                     fold_counts += road_counts[road].astype(int)
 
-                folds.append({
-                    "fold": fold + 1,
-                    "valid_roads": valid_roads,
-                    "valid_idx": valid_idx,
-                    "train_idx": train_idx,
-                    "n_valid": int(len(valid_idx)),
-                    "n_train": int(len(train_idx)),
-                    "bin_counts": fold_counts.tolist(),
-                })
+                folds.append(
+                    {
+                        "fold": fold + 1,
+                        "valid_roads": valid_roads,
+                        "valid_idx": valid_idx,
+                        "train_idx": train_idx,
+                        "n_valid": int(len(valid_idx)),
+                        "n_train": int(len(train_idx)),
+                        "bin_counts": fold_counts.tolist(),
+                    }
+                )
 
             key = _repeat_key(folds, n_splits)
             if key not in seen:
@@ -251,12 +312,14 @@ def make_repeated_stratified_group_folds(
             )
 
         folds, loss, repeat_seed = accepted
-        repeats.append({
-            "repeat": repeat,
-            "seed": repeat_seed,
-            "loss": float(loss),
-            "folds": folds,
-        })
+        repeats.append(
+            {
+                "repeat": repeat,
+                "seed": repeat_seed,
+                "loss": float(loss),
+                "folds": folds,
+            }
+        )
 
     _validate_repeats(repeats, roads, len(df))
     return repeats
@@ -312,7 +375,9 @@ def folds_to_dataframe(repeats, target, groups, bin_edges=DEFAULT_BIN_EDGES):
     return pd.DataFrame(rows)
 
 
-def per_bin_metrics(actual, predicted, bin_edges=DEFAULT_BIN_EDGES, bin_labels=DEFAULT_BIN_LABELS):
+def per_bin_metrics(
+    actual, predicted, bin_edges=DEFAULT_BIN_EDGES, bin_labels=DEFAULT_BIN_LABELS
+):
     actual = np.asarray(actual, dtype=float)
     predicted = np.asarray(predicted, dtype=float)
     bins = pci_bins(actual, bin_edges)
@@ -413,10 +478,7 @@ def rank_models_repeated(summaries, model_order=("rf", "xgb", "ann"), wins=None)
     se = float(best_agg["mae_se"])
     band = float(best_agg["mae_mean"] + se)
 
-    tied = [
-        name for name in models
-        if summaries[name]["aggregate"]["mae_mean"] <= band
-    ]
+    tied = [name for name in models if summaries[name]["aggregate"]["mae_mean"] <= band]
 
     def tie_key(name):
         agg = summaries[name]["aggregate"]

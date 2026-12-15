@@ -9,8 +9,10 @@ METADATA = ["ROAD_NAME", "SEGMENT_ID"]
 LEVEL_SUFFIXES = {"TOTAL_L": "_L", "TOTAL_M": "_M", "TOTAL_H": "_H"}
 ENGINEERED_FEATURES = ["TOTAL_DENSITY", *LEVEL_SUFFIXES]
 
+
 def load_data(filename):
     return pd.read_excel(source_dataset_path(filename))
+
 
 def clean_data(df):
     excluded = {PCI, ROAD_ID, AREA, *METADATA}
@@ -23,11 +25,13 @@ def clean_data(df):
     df[features] = df[features].fillna(0)
     return df, features
 
+
 def to_density(df, features):
     df = df.copy()
     df[features] = df[features].div(df[AREA], axis=0).clip(lower=0, upper=1)
     df = df.drop(columns=[AREA])
     return df, features
+
 
 def engineer_features(df, features):
     # Feature engineering: total densitas dan total densitas per tingkat keparahan (L/M/H), tanpa bobot
@@ -44,6 +48,7 @@ def engineer_features(df, features):
     ordered = [c for c in df.columns if c not in ENGINEERED_FEATURES and c != PCI]
     df = df[[*ordered, *ENGINEERED_FEATURES, PCI]]
     return df, [*features, *ENGINEERED_FEATURES]
+
 
 def prepare_data(filename):
     df = load_data(filename)
@@ -65,7 +70,7 @@ class DataSplit:
         self.pci_min = config.pci_min
 
         # variabel untuk kriteria seed: tabel boolean untuk fitur = 0; nilai_pci
-        self._nonzero= (df[features] != 0).to_numpy()
+        self._nonzero = (df[features] != 0).to_numpy()
         self._pci = df[PCI].to_numpy()
 
     # Search seed
@@ -80,7 +85,9 @@ class DataSplit:
             return None
 
         # Kriteria 2: tidak ada fitur yang hanya muncul di test
-        only_in_test = ~self._nonzero[train_idx].any(axis=0) & self._nonzero[test_idx].any(axis=0)
+        only_in_test = ~self._nonzero[train_idx].any(axis=0) & self._nonzero[
+            test_idx
+        ].any(axis=0)
         if only_in_test.any():
             return None
 
@@ -91,8 +98,9 @@ class DataSplit:
 
         # Hitung gap sebagai deskripsi distribusi. Nilai ini tidak dipakai untuk
         # memilih seed, hanya disimpan di meta untuk pelaporan.
-        gap = (abs(y_train.mean() - y_test.mean())
-               + abs(y_train.std(ddof=1) - y_test.std(ddof=1)))
+        gap = abs(y_train.mean() - y_test.mean()) + abs(
+            y_train.std(ddof=1) - y_test.std(ddof=1)
+        )
         return gap, train_idx, test_idx
 
     # Pilih seed valid pertama. Gap tidak lagi dipakai sebagai kriteria seleksi
@@ -141,6 +149,11 @@ class DataSplit:
             f"Roads: {train_df[ROAD_ID].nunique()} train | {test_df[ROAD_ID].nunique()} test\n"
             f'Saved to: "{out_dir}"'
         )
-        return {"train": train_df, "test": test_df, "features": self.features,
-                "seed": seed, "gap": gap, "summary": summary}
-
+        return {
+            "train": train_df,
+            "test": test_df,
+            "features": self.features,
+            "seed": seed,
+            "gap": gap,
+            "summary": summary,
+        }

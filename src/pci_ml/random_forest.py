@@ -5,6 +5,7 @@ from sklearn.ensemble import RandomForestRegressor
 from pci_ml.cv import best_sklearn_candidate
 from pci_ml.paths import model_path
 
+
 def make_rf(params, seed, n_jobs=None):
     params = dict(params)
     params.pop("n_jobs", None)
@@ -15,9 +16,11 @@ def make_rf(params, seed, n_jobs=None):
 def best_rf_candidate(candidates, features, target, seed, cv):
     return best_sklearn_candidate(make_rf, candidates, features, target, seed, cv)
 
+
 # Save dan load model rf
 def rf_path(config):
     return model_path("rf", config)
+
 
 def save_rf(model, config):
     path = rf_path(config)
@@ -26,11 +29,14 @@ def save_rf(model, config):
     joblib.dump(model, path, compress=3)
     return path
 
+
 def load_rf(config):
     return joblib.load(rf_path(config))
 
+
 def predict_rf(model, features):
     return np.clip(model.predict(features), 0.0, 100.0)
+
 
 # RF hyperparameter table
 RF_PARAM_EXPLANATIONS = {

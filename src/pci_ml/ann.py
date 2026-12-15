@@ -13,6 +13,7 @@ DEVICE = torch.device("cpu")
 # Batas bawah variansi fitur agar normalisasi tidak meledak pada fitur langka
 MIN_VARIANCE = 1e-2
 
+
 # Bagi target PCI ke rata-rata dan standar deviasi data latih
 # agar skala output jaringan tetap stabil; prediksi dikembalikan ke skala 0-100.
 def _target_stats(target):
@@ -21,15 +22,22 @@ def _target_stats(target):
     scale = float(target.std())
     return mean, scale if scale > 1e-6 else 1.0
 
+
 # ANN: standardisasi fitur dan target ikut tersimpan bersama bobot model
 class ANNRegressor(nn.Module):
     def __init__(self, params, mean, variance, target_mean, target_scale):
         super().__init__()
 
         self.register_buffer("mean", torch.as_tensor(mean, dtype=torch.float32))
-        self.register_buffer("scale", torch.as_tensor(np.sqrt(variance), dtype=torch.float32))
-        self.register_buffer("target_mean", torch.as_tensor(target_mean, dtype=torch.float32))
-        self.register_buffer("target_scale", torch.as_tensor(target_scale, dtype=torch.float32))
+        self.register_buffer(
+            "scale", torch.as_tensor(np.sqrt(variance), dtype=torch.float32)
+        )
+        self.register_buffer(
+            "target_mean", torch.as_tensor(target_mean, dtype=torch.float32)
+        )
+        self.register_buffer(
+            "target_scale", torch.as_tensor(target_scale, dtype=torch.float32)
+        )
 
         # Simpan arsitektur agar model bisa dimuat tanpa mengulang hyperparameter
         self.model_params = {
@@ -53,6 +61,7 @@ class ANNRegressor(nn.Module):
     def forward(self, x):
         return self.network((x - self.mean) / self.scale).squeeze(-1)
 
+
 # Bangun model ANN dari statistik data latih
 def build_ann_model(params, features, target, seed):
     features = np.asarray(features, dtype="float32")
@@ -63,39 +72,60 @@ def build_ann_model(params, features, target, seed):
     torch.manual_seed(seed)
     return ANNRegressor(params, mean, variance, target_mean, target_scale).to(DEVICE)
 
+
 # Satu epoch training: data diacak per batch
 def _train_epoch(model, optimizer, x, y, batch_size, generator):
     model.train()
     order = torch.randperm(len(x), generator=generator)
 
     for start in range(0, len(x), batch_size):
-        idx = order[start:start + batch_size]
+        idx = order[start : start + batch_size]
         optimizer.zero_grad()
         loss = nn.functional.mse_loss(model(x[idx]), y[idx])
         loss.backward()
         nn.utils.clip_grad_norm_(model.parameters(), 1.0)
         optimizer.step()
 
+
 @torch.no_grad()
 def _valid_loss(model, x, y):
     model.eval()
     return nn.functional.mse_loss(model(x), y).item()
 
+
 # Latih model dengan early stopping, lalu kembalikan bobot terbaik
-def fit_ann(model, params, features, target, seed, epochs, patience,
-            valid_features, valid_target):
+def fit_ann(
+    model,
+    params,
+    features,
+    target,
+    seed,
+    epochs,
+    patience,
+    valid_features,
+    valid_target,
+):
     features = np.asarray(features, dtype="float32")
     target = np.asarray(target, dtype="float32")
 
     x = torch.as_tensor(features, dtype=torch.float32, device=DEVICE)
-    y = (torch.as_tensor(target, dtype=torch.float32, device=DEVICE) - model.target_mean) / model.target_scale
+    y = (
+        torch.as_tensor(target, dtype=torch.float32, device=DEVICE) - model.target_mean
+    ) / model.target_scale
     generator = torch.Generator().manual_seed(seed)
 
     # Data validasi terpisah untuk early stopping
-    x_valid = torch.as_tensor(np.asarray(valid_features, dtype="float32"),
-                              dtype=torch.float32, device=DEVICE)
-    y_valid = (torch.as_tensor(np.asarray(valid_target, dtype="float32"),
-                               dtype=torch.float32, device=DEVICE) - model.target_mean) / model.target_scale
+    x_valid = torch.as_tensor(
+        np.asarray(valid_features, dtype="float32"), dtype=torch.float32, device=DEVICE
+    )
+    y_valid = (
+        torch.as_tensor(
+            np.asarray(valid_target, dtype="float32"),
+            dtype=torch.float32,
+            device=DEVICE,
+        )
+        - model.target_mean
+    ) / model.target_scale
 
     optimizer = torch.optim.Adam(
         model.parameters(),
@@ -111,7 +141,12 @@ def fit_ann(model, params, features, target, seed, epochs, patience,
         valid_loss = _valid_loss(model, x_valid, y_valid)
 
         if valid_loss < best_loss - 1e-6:
-            best_loss, best_state, best_epoch, wait = valid_loss, copy.deepcopy(model.state_dict()), epoch, 0
+            best_loss, best_state, best_epoch, wait = (
+                valid_loss,
+                copy.deepcopy(model.state_dict()),
+                epoch,
+                0,
+            )
         else:
             wait += 1
             if wait >= patience:
@@ -124,8 +159,11 @@ def fit_ann(model, params, features, target, seed, epochs, patience,
     model.best_epoch = best_epoch
     return model
 
+
 # Hyperparameter tuning ann
-def best_ann_candidate(candidates, features, target, seed, cv, epochs=200, patience=15, groups=None):
+def best_ann_candidate(
+    candidates, features, target, seed, cv, epochs=200, patience=15, groups=None
+):
     features = np.asarray(features)
     target = np.asarray(target)
     groups = None if groups is None else np.asarray(groups)
@@ -155,7 +193,17 @@ def best_ann_candidate(candidates, features, target, seed, cv, epochs=200, patie
 
     return best_mae, best_params, best_oof
 
-def train_ann(params, features, target, seed, epochs=200, patience=15, validation_split=0.1, groups=None):
+
+def train_ann(
+    params,
+    features,
+    target,
+    seed,
+    epochs=200,
+    patience=15,
+    validation_split=0.1,
+    groups=None,
+):
     features = np.asarray(features, dtype="float32")
     target = np.asarray(target, dtype="float32")
 
@@ -179,7 +227,9 @@ def train_ann(params, features, target, seed, epochs=200, patience=15, validatio
         validation_mode = "group"
 
         if len(train_idx) < 2 or len(valid_idx) < 1:
-            raise ValueError("Split validasi per grup menghasilkan data latih atau validasi kosong")
+            raise ValueError(
+                "Split validasi per grup menghasilkan data latih atau validasi kosong"
+            )
     else:
         rng = np.random.default_rng(seed)
         order = rng.permutation(len(features))
@@ -214,9 +264,11 @@ def train_ann(params, features, target, seed, epochs=200, patience=15, validatio
     model.seed = int(seed)
     return model
 
+
 # Save dan load model ann
 def ann_path(config):
     return model_path("ann", config)
+
 
 def save_ann(model, config, features):
     path = ann_path(config)
@@ -238,6 +290,7 @@ def save_ann(model, config, features):
     torch.save(checkpoint, path)
     return path
 
+
 def load_ann(config):
     checkpoint = torch.load(ann_path(config), map_location=DEVICE, weights_only=True)
     state_dict = checkpoint["state_dict"]
@@ -257,12 +310,16 @@ def load_ann(config):
     model.seed = checkpoint["seed"]
     return model
 
+
 @torch.no_grad()
 def predict_ann(model, features):
     model.eval()
-    x = torch.as_tensor(np.asarray(features, dtype="float32"), dtype=torch.float32, device=DEVICE)
+    x = torch.as_tensor(
+        np.asarray(features, dtype="float32"), dtype=torch.float32, device=DEVICE
+    )
     predicted = model(x) * model.target_scale + model.target_mean
     return np.clip(predicted.cpu().numpy(), 0.0, 100.0)
+
 
 # ANN hyperparameter table
 ANN_PARAM_EXPLANATIONS = {

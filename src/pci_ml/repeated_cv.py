@@ -140,12 +140,20 @@ def _tune_xgb(candidates, features, target, groups, seed, tuning_folds):
 
 def _tune_ann(candidates, features, target, groups, seed, tuning_folds):
     return best_ann_candidate(
-        candidates, features, target, seed, tuning_folds,
-        epochs=ANN_EPOCHS, patience=ANN_PATIENCE, groups=groups,
+        candidates,
+        features,
+        target,
+        seed,
+        tuning_folds,
+        epochs=ANN_EPOCHS,
+        patience=ANN_PATIENCE,
+        groups=groups,
     )
 
 
-def _fit_predict_sklearn(make_fn, predict_fn, params, x_train, y_train, x_valid, groups, model_seed, n_jobs):
+def _fit_predict_sklearn(
+    make_fn, predict_fn, params, x_train, y_train, x_valid, groups, model_seed, n_jobs
+):
     estimator = make_fn(params, model_seed, n_jobs=n_jobs)
     estimator.fit(x_train, y_train)
     return estimator, predict_fn(estimator, x_valid)
@@ -153,8 +161,13 @@ def _fit_predict_sklearn(make_fn, predict_fn, params, x_train, y_train, x_valid,
 
 def _fit_predict_ann(params, x_train, y_train, x_valid, groups, model_seed, n_jobs):
     estimator = train_ann(
-        params, x_train, y_train, model_seed,
-        epochs=ANN_EPOCHS, patience=ANN_PATIENCE, groups=groups,
+        params,
+        x_train,
+        y_train,
+        model_seed,
+        epochs=ANN_EPOCHS,
+        patience=ANN_PATIENCE,
+        groups=groups,
     )
     return estimator, predict_ann(estimator, x_valid)
 
@@ -162,22 +175,28 @@ def _fit_predict_ann(params, x_train, y_train, x_valid, groups, model_seed, n_jo
 MODEL_SPECS = {
     "rf": {
         "tune": _tune_rf,
-        "fit_predict": lambda params, x_tr, y_tr, x_va, groups, seed, n_jobs: _fit_predict_sklearn(
-            make_rf, predict_rf, params, x_tr, y_tr, x_va, groups, seed, n_jobs
+        "fit_predict": lambda params, x_tr, y_tr, x_va, groups, seed, n_jobs: (
+            _fit_predict_sklearn(
+                make_rf, predict_rf, params, x_tr, y_tr, x_va, groups, seed, n_jobs
+            )
         ),
         "save": lambda estimator, config, features: save_rf(estimator, config),
     },
     "xgb": {
         "tune": _tune_xgb,
-        "fit_predict": lambda params, x_tr, y_tr, x_va, groups, seed, n_jobs: _fit_predict_sklearn(
-            make_xgb, predict_xgb, params, x_tr, y_tr, x_va, groups, seed, n_jobs
+        "fit_predict": lambda params, x_tr, y_tr, x_va, groups, seed, n_jobs: (
+            _fit_predict_sklearn(
+                make_xgb, predict_xgb, params, x_tr, y_tr, x_va, groups, seed, n_jobs
+            )
         ),
         "save": lambda estimator, config, features: save_xgb(estimator, config),
     },
     "ann": {
         "tune": _tune_ann,
         "fit_predict": _fit_predict_ann,
-        "save": lambda estimator, config, features: save_ann(estimator, config, features=features),
+        "save": lambda estimator, config, features: save_ann(
+            estimator, config, features=features
+        ),
     },
 }
 
@@ -224,14 +243,19 @@ class PipelineConfig:
     @property
     def split_tag(self):
         return make_split_tag(
-            int(self.n_seed), float(self.test_size),
-            float(self.share_tol), int(self.pci_min),
+            int(self.n_seed),
+            float(self.test_size),
+            float(self.share_tol),
+            int(self.pci_min),
         )
 
     @property
     def cv_tag(self):
         return make_cv_tag(
-            int(self.folds), int(self.repeats), int(self.seed), int(self.tune_iter),
+            int(self.folds),
+            int(self.repeats),
+            int(self.seed),
+            int(self.tune_iter),
         )
 
     @property
@@ -250,19 +274,22 @@ class PipelineBusyError(RuntimeError):
 
 
 def write_config_metadata(config):
-    write_json(config_metadata_path(config), {
-        "dataset": config.dataset,
-        **config.split_params,
-        "folds": config.folds,
-        "repeats": config.repeats,
-        "seed": config.seed,
-        "tune_iter": config.tune_iter,
-        "threads": config.threads,
-        "models": list(config.models),
-        "split_tag": config.split_tag,
-        "cv_tag": config.cv_tag,
-        "written_at": now_str(),
-    })
+    write_json(
+        config_metadata_path(config),
+        {
+            "dataset": config.dataset,
+            **config.split_params,
+            "folds": config.folds,
+            "repeats": config.repeats,
+            "seed": config.seed,
+            "tune_iter": config.tune_iter,
+            "threads": config.threads,
+            "models": list(config.models),
+            "split_tag": config.split_tag,
+            "cv_tag": config.cv_tag,
+            "written_at": now_str(),
+        },
+    )
 
 
 def save_test_predictions(model, config, predictions, actual, road_info):
@@ -326,7 +353,9 @@ def ensure_split(config):
 
     train_df, test_df = result["train"], result["test"]
     plot_data_dist(
-        train_df, test_df, features,
+        train_df,
+        test_df,
+        features,
         save_path=distribution_figure_path(config),
         show=False,
     )
@@ -340,23 +369,33 @@ def tune_model(model, search_space, train_df, features, repeats, config):
     torch.set_num_threads(1)
 
     tag_prefix = f"[{model}]".ljust(7)
-    print(f"\r\033[K{tag_prefix} tuning {config.tune_iter} kandidat...", end="", flush=True)
+    print(
+        f"\r\033[K{tag_prefix} tuning {config.tune_iter} kandidat...",
+        end="",
+        flush=True,
+    )
 
     train_features = train_df[features].to_numpy(dtype=float)
     train_pci = train_df[PCI].to_numpy(dtype=float)
     train_roads = train_df[ROAD_ID].to_numpy()
     tuning_folds = [
-        (fold["train_idx"], fold["valid_idx"])
-        for fold in repeats[0]["folds"]
+        (fold["train_idx"], fold["valid_idx"]) for fold in repeats[0]["folds"]
     ]
-    candidates = list(ParameterSampler(
-        search_space,
-        n_iter=config.tune_iter,
-        random_state=config.seed,
-    ))
+    candidates = list(
+        ParameterSampler(
+            search_space,
+            n_iter=config.tune_iter,
+            random_state=config.seed,
+        )
+    )
 
     best_mae, best_params, _ = MODEL_SPECS[model]["tune"](
-        candidates, train_features, train_pci, train_roads, config.seed, tuning_folds,
+        candidates,
+        train_features,
+        train_pci,
+        train_roads,
+        config.seed,
+        tuning_folds,
     )
 
     tuned = {
@@ -376,26 +415,46 @@ def fit_predict(model, params, x_train, y_train, x_valid, groups, model_seed, n_
         raise ValueError(f"Model tidak dikenal: {model}")
     start = time.perf_counter()
     estimator, predicted = MODEL_SPECS[model]["fit_predict"](
-        params, x_train, y_train, x_valid, groups, model_seed, n_jobs,
+        params,
+        x_train,
+        y_train,
+        x_valid,
+        groups,
+        model_seed,
+        n_jobs,
     )
     return estimator, np.asarray(predicted, dtype=float), time.perf_counter() - start
 
 
 def _get_repeated_folds(train_df, train_pci, train_roads, config):
-    cache_key = (config.dataset, config.split_tag, config.folds, config.repeats, config.seed)
+    cache_key = (
+        config.dataset,
+        config.split_tag,
+        config.folds,
+        config.repeats,
+        config.seed,
+    )
     folds_path = repeated_cv_folds_path(config)
     repeats = _FOLDS_CACHE.get(cache_key)
     if repeats is None:
         repeats = make_repeated_stratified_group_folds(
-            train_df, train_pci, train_roads,
-            n_splits=config.folds, n_repeats=config.repeats,
-            seed=config.seed, bin_edges=list(DEFAULT_BIN_EDGES),
+            train_df,
+            train_pci,
+            train_roads,
+            n_splits=config.folds,
+            n_repeats=config.repeats,
+            seed=config.seed,
+            bin_edges=list(DEFAULT_BIN_EDGES),
         )
         _FOLDS_CACHE[cache_key] = repeats
-        folds_df = folds_to_dataframe(repeats, train_pci, train_roads, list(DEFAULT_BIN_EDGES))
+        folds_df = folds_to_dataframe(
+            repeats, train_pci, train_roads, list(DEFAULT_BIN_EDGES)
+        )
         folds_df.to_csv(folds_path, index=False)
     elif not folds_path.exists():
-        folds_df = folds_to_dataframe(repeats, train_pci, train_roads, list(DEFAULT_BIN_EDGES))
+        folds_df = folds_to_dataframe(
+            repeats, train_pci, train_roads, list(DEFAULT_BIN_EDGES)
+        )
         folds_df.to_csv(folds_path, index=False)
     return repeats
 
@@ -427,7 +486,9 @@ def summarize_group_rows(rows, key):
 
 def run_repeated_cv(model, tuned, train_df, features, repeats, config):
     if model not in MODEL_NAMES:
-        raise ValueError(f"Model tidak dikenal: {model}. Pilihan: {sorted(MODEL_NAMES)}")
+        raise ValueError(
+            f"Model tidak dikenal: {model}. Pilihan: {sorted(MODEL_NAMES)}"
+        )
 
     torch.set_num_threads(1)
     folds_n, repeats_n = config.folds, config.repeats
@@ -477,15 +538,17 @@ def run_repeated_cv(model, tuned, train_df, features, repeats, config):
             )
             del estimator
 
-            fold_frame = pd.DataFrame({
-                "row_index": valid_idx,
-                "road_id": train_roads[valid_idx],
-                "actual": train_pci[valid_idx],
-                "predicted": predicted,
-                "residual": train_pci[valid_idx] - predicted,
-                "repeat": repeat,
-                "fold": fold,
-            })
+            fold_frame = pd.DataFrame(
+                {
+                    "row_index": valid_idx,
+                    "road_id": train_roads[valid_idx],
+                    "actual": train_pci[valid_idx],
+                    "predicted": predicted,
+                    "residual": train_pci[valid_idx] - predicted,
+                    "repeat": repeat,
+                    "fold": fold,
+                }
+            )
             fold_frames.append(fold_frame)
 
             metrics_fold = score_prediction(train_pci[valid_idx], predicted)
@@ -511,10 +574,12 @@ def run_repeated_cv(model, tuned, train_df, features, repeats, config):
 
         predicted = oof["predicted"].to_numpy(dtype=float)
         metrics = score_prediction(train_pci, predicted)
-        repeat_rows.append({
-            "repeat": int(repeat),
-            **{key: float(value) for key, value in metrics.items()},
-        })
+        repeat_rows.append(
+            {
+                "repeat": int(repeat),
+                **{key: float(value) for key, value in metrics.items()},
+            }
+        )
         oof_vectors.append(predicted)
         fold_vectors.append(oof["fold"].to_numpy(dtype=int))
 
@@ -566,8 +631,17 @@ def run_repeated_cv(model, tuned, train_df, features, repeats, config):
     return summary
 
 
-def fit_final_and_test(model, tuned, summary, train_df, test_df, features, config,
-                       show_summary=True, stage_start=None):
+def fit_final_and_test(
+    model,
+    tuned,
+    summary,
+    train_df,
+    test_df,
+    features,
+    config,
+    show_summary=True,
+    stage_start=None,
+):
     torch.set_num_threads(1)
     if stage_start is None:
         stage_start = time.perf_counter()
@@ -619,27 +693,39 @@ def fit_final_and_test(model, tuned, summary, train_df, test_df, features, confi
 
 def run_model_stage(model, config, show_summary=True):
     if model not in MODEL_NAMES:
-        raise ValueError(f"Model tidak dikenal: {model}. Pilihan: {sorted(MODEL_NAMES)}")
+        raise ValueError(
+            f"Model tidak dikenal: {model}. Pilihan: {sorted(MODEL_NAMES)}"
+        )
 
     stage_start = time.perf_counter()
     train_df, test_df, features, _ = load_split(config)
     repeats = prepare_repeated_folds(train_df, config)
-    tuned = tune_model(model, DEFAULT_SEARCH_SPACES[model], train_df, features, repeats, config)
+    tuned = tune_model(
+        model, DEFAULT_SEARCH_SPACES[model], train_df, features, repeats, config
+    )
     summary = run_repeated_cv(model, tuned, train_df, features, repeats, config)
     return fit_final_and_test(
-        model, tuned, summary, train_df, test_df, features, config,
-        show_summary=show_summary, stage_start=stage_start,
+        model,
+        tuned,
+        summary,
+        train_df,
+        test_df,
+        features,
+        config,
+        show_summary=show_summary,
+        stage_start=stage_start,
     )
 
 
 def compare_stage(config):
     models = config.models
     summaries = {
-        model: load_repeated_cv_model_summary(model, config)
-        for model in models
+        model: load_repeated_cv_model_summary(model, config) for model in models
     }
     wins = compute_wins(summaries, MODEL_ORDER)
-    ranked, se, band, tie_break = rank_models_repeated(summaries, MODEL_ORDER, wins=wins)
+    ranked, se, band, tie_break = rank_models_repeated(
+        summaries, MODEL_ORDER, wins=wins
+    )
 
     for model, summary in summaries.items():
         summary["aggregate"]["wins"] = int(wins.get(model, 0))
@@ -731,7 +817,8 @@ def shap_stage(config):
     test_road_info = test_df[[ROAD_ID, *METADATA]].reset_index(drop=True)
 
     result = explain_model(
-        model_key, config,
+        model_key,
+        config,
         test_features=test_features,
         feature_names=features,
     )
@@ -743,7 +830,10 @@ def shap_stage(config):
         actual=test_pci,
     )
     paths = save_shap_outputs(
-        result, type_ranking, values_table, config=config,
+        result,
+        type_ranking,
+        values_table,
+        config=config,
         engineered=engineered,
     )
     return {
@@ -953,7 +1043,8 @@ def parse_args(argv=None):
     defaults = PipelineConfig()
     parser = argparse.ArgumentParser(
         description="Repeated stratified group CV untuk dataset PCI. "
-                    "Tanpa argumen memakai config default.")
+        "Tanpa argumen memakai config default."
+    )
     parser.add_argument("--dataset", default=defaults.dataset)
     parser.add_argument("--n-seed", type=int, default=defaults.n_seed)
     parser.add_argument("--test-size", type=float, default=defaults.test_size)
@@ -965,7 +1056,8 @@ def parse_args(argv=None):
     parser.add_argument("--threads", type=int, default=defaults.threads)
     parser.add_argument("--tune-iter", type=int, default=defaults.tune_iter)
     parser.add_argument(
-        "--force", action="store_true",
+        "--force",
+        action="store_true",
         help="Timpa artefak config ini meski sudah lengkap",
     )
     return parser.parse_args(argv)
