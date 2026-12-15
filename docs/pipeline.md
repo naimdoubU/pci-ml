@@ -38,8 +38,10 @@ Dengan kedua tag tersebut, hasil konfigurasi bawaan berada di
 ## 1. Persiapan Data
 
 Tujuan tahap ini menyiapkan data segmen jalan yang bersih dan siap dipakai
-model. Data sumber (.xlsx) dimuat, baris duplikat dibuang, baris tanpa nilai
-PCI atau tanpa luas segmen dibuang, dan segmen dengan luas nol dibuang.
+model. Data sumber (.xlsx) dimuat, nama kolom kerusakan berkode nomor ASTM D6433
+(jika ada) dinormalisasi ke nama baku, baris duplikat dibuang, baris tanpa
+nilai PCI atau tanpa luas segmen dibuang, dan segmen dengan luas nol
+dibuang.
 Nilai PCI dibatasi pada rentang 0 sampai 100, sedangkan nilai kosong pada
 fitur kerusakan diisi 0. Selanjutnya setiap kolom kerusakan diubah menjadi
 density, yaitu kuantitas kerusakan dibagi luas segmen (SEGMENT_AREA),

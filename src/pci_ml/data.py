@@ -1,3 +1,5 @@
+import re
+
 import pandas as pd
 from sklearn.model_selection import GroupShuffleSplit
 
@@ -8,13 +10,96 @@ METADATA = ["ROAD_NAME", "SEGMENT_ID"]
 
 LEVEL_SUFFIXES = {"TOTAL_L": "_L", "TOTAL_M": "_M", "TOTAL_H": "_H"}
 ENGINEERED_FEATURES = ["TOTAL_DENSITY", *LEVEL_SUFFIXES]
+RAW_FEATURES = [
+    "GATOR_CRACK_L", "GATOR_CRACK_M", "GATOR_CRACK_H",
+    "BLEEDING_L", "BLEEDING_M", "BLEEDING_H",
+    "BLOCK_CRACK_L", "BLOCK_CRACK_M", "BLOCK_CRACK_H",
+    "BUMPS_SAGS_L", "BUMPS_SAGS_M", "BUMPS_SAGS_H",
+    "CORRUGATION_L", "CORRUGATION_M", "CORRUGATION_H",
+    "DEPRESSION_L", "DEPRESSION_M", "DEPRESSION_H",
+    "EDGE_CRACK_L", "EDGE_CRACK_M", "EDGE_CRACK_H",
+    "JOINT_REFL_L", "JOINT_REFL_M", "JOINT_REFL_H",
+    "LANE_SHOULDER_L", "LANE_SHOULDER_M", "LANE_SHOULDER_H",
+    "LT_CRACK_L", "LT_CRACK_M", "LT_CRACK_H",
+    "PATCHING_L", "PATCHING_M", "PATCHING_H",
+    "POLISH_AGG",
+    "POTHOLES_L", "POTHOLES_M", "POTHOLES_H",
+    "RAILROAD_L", "RAILROAD_M", "RAILROAD_H",
+    "RUTTING_L", "RUTTING_M", "RUTTING_H",
+    "SHOVING_L", "SHOVING_M", "SHOVING_H",
+    "SLIPPAGE_CRACK_L", "SLIPPAGE_CRACK_M", "SLIPPAGE_CRACK_H",
+    "SWELL_L", "SWELL_M", "SWELL_H",
+    "RAVELING_L", "RAVELING_M", "RAVELING_H",
+]
+ASTM_DISTRESS_CODES = {
+    1: "GATOR_CRACK",
+    2: "BLEEDING",
+    3: "BLOCK_CRACK",
+    4: "BUMPS_SAGS",
+    5: "CORRUGATION",
+    6: "DEPRESSION",
+    7: "EDGE_CRACK",
+    8: "JOINT_REFL",
+    9: "LANE_SHOULDER",
+    10: "LT_CRACK",
+    11: "PATCHING",
+    12: "POLISH_AGG",
+    13: "POTHOLES",
+    14: "RAILROAD",
+    15: "RUTTING",
+    16: "SHOVING",
+    17: "SLIPPAGE_CRACK",
+    18: "SWELL",
+    19: "RAVELING",
+}
+ASTM_CODE_PATTERN = re.compile(r"^0*([1-9]|1[0-9])(?:_?([LMH]))?$")
 
 
 def load_data(filename):
     return pd.read_excel(source_dataset_path(filename))
 
 
+def normalize_distress_columns(df):
+    raw_set = set(RAW_FEATURES)
+    rename_map = {}
+    sources_by_target = {}
+
+    for col in df.columns:
+        name = str(col).strip()
+        target = None
+        if name in raw_set:
+            target = name
+        else:
+            match = ASTM_CODE_PATTERN.match(name.upper())
+            if match:
+                num = int(match.group(1))
+                sev = match.group(2)
+                if num == 12 and sev is None:
+                    target = ASTM_DISTRESS_CODES[12]
+                elif num != 12 and sev is not None:
+                    target = f"{ASTM_DISTRESS_CODES[num]}_{sev}"
+
+        if target is not None:
+            sources_by_target.setdefault(target, []).append(col)
+            if col != target:
+                rename_map[col] = target
+
+    conflicts = {
+        target: cols
+        for target, cols in sources_by_target.items()
+        if len(cols) > 1
+    }
+    if conflicts:
+        details = ", ".join(f"{t} <- {c}" for t, c in conflicts.items())
+        raise ValueError(f"Konflik kolom kerusakan ganda: {details}")
+
+    if not rename_map:
+        return df, rename_map
+    return df.rename(columns=rename_map), rename_map
+
+
 def clean_data(df):
+    df, _ = normalize_distress_columns(df)
     excluded = {PCI, ROAD_ID, AREA, *METADATA}
     features = [c for c in df.columns if c not in excluded]
 

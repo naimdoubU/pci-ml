@@ -4,16 +4,16 @@ Seluruh item di bawah ditujukan khusus untuk `predict.ipynb` tanpa mengubah modu
 
 ## 1. Deteksi Otomatis Kolom Identitas (`id_cols`)
 
-- [ ] Deteksi otomatis semua kolom di luar `{AREA, PCI, *RAW_FEATURES}` sebagai `id_cols`, menggantikan daftar tetap `["ROAD_NAME", "ROAD_ID", "SEGMENT_ID"]`.
-- [ ] Gunakan `id_cols` pada pratinjau Stage 2, pratinjau Stage 3 (`preview_df`), dan tabel hasil Stage 4 (`results_df`) agar kolom identitas dengan nama bebas (mis. `NAMA_JALAN`, `KODE_RUAS`, `STA`) tetap ikut terbawa ke hasil ekspor.
-- [ ] Tangani kasus tanpa kolom identitas (`id_cols = []`) dan kasus jumlah kolom identitas lebih dari 3 agar pratinjau Stage 2 dan 3 tetap ringkas (tampilkan hingga 3 kolom identitas pertama pada pratinjau, sementara seluruh `id_cols` tetap disimpan pada `results_df`).
+- [x] Deteksi otomatis semua kolom di luar `{AREA, PCI, *RAW_FEATURES}` sebagai `id_cols`, menggantikan daftar tetap `["ROAD_NAME", "ROAD_ID", "SEGMENT_ID"]`.
+- [x] Gunakan `id_cols` pada pratinjau Stage 2, pratinjau Stage 3 (`preview_df`), dan tabel hasil Stage 4 (`results_df`) agar kolom identitas dengan nama bebas (mis. `NAMA_JALAN`, `KODE_RUAS`, `STA`) tetap ikut terbawa ke hasil ekspor.
+- [x] Tangani kasus tanpa kolom identitas (`id_cols = []`) dan kasus jumlah kolom identitas lebih dari 3 agar pratinjau Stage 2 dan 3 tetap ringkas (tampilkan hingga 3 kolom identitas pertama pada pratinjau, sementara seluruh `id_cols` tetap disimpan pada `results_df`).
 
 ## 2. Alternatif Nama Kolom Kerusakan Berdasarkan Nomor ASTM D6433
 
-- [ ] Tambahkan pemetaan normalisasi nama kolom dari kode nomor ASTM D6433 (`1L` s.d. `19H`, dan `12` untuk `POLISH_AGG`) ke nama kolom baku `RAW_FEATURES` sebelum `validate_columns()`.
-- [ ] Dukung variasi penulisan umum (tidak peka huruf besar/kecil, opsional garis bawah seperti `1_L`, atau nol di depan seperti `01L`).
-- [ ] Tambahkan validasi konflik: lempar `ValueError` apabila nama baku dan alias nomor ASTM untuk kerusakan yang sama muncul bersamaan dalam satu berkas (mis. `GATOR_CRACK_L` dan `1L`).
-- [ ] Perbarui bagian `Format Berkas Masukan` di Cell 0 `predict.ipynb` untuk mendokumentasikan dukungan nama kolom kode nomor ASTM D6433 dan fleksibilitas kolom identitas.
+- [x] Tambahkan pemetaan normalisasi nama kolom dari kode nomor ASTM D6433 (`1L` s.d. `19H`, dan `12` untuk `POLISH_AGG`) ke nama kolom baku `RAW_FEATURES` sebelum `validate_columns()`.
+- [x] Dukung variasi penulisan umum (tidak peka huruf besar/kecil, opsional garis bawah seperti `1_L`, atau nol di depan seperti `01L`).
+- [x] Tambahkan validasi konflik: lempar `ValueError` apabila nama baku dan alias nomor ASTM untuk kerusakan yang sama muncul bersamaan dalam satu berkas (mis. `GATOR_CRACK_L` dan `1L`).
+- [x] Perbarui bagian `Format Berkas Masukan` di Cell 0 `predict.ipynb` untuk mendokumentasikan dukungan nama kolom kode nomor ASTM D6433 dan fleksibilitas kolom identitas.
 
 ### Referensi Pemetaan 19 Nomor Kerusakan ASTM D6433
 
@@ -43,6 +43,6 @@ Seluruh item di bawah ditujukan khusus untuk `predict.ipynb` tanpa mengubah modu
 
 ## 3. Verifikasi (Saat Eksekusi)
 
-- [ ] Uji berkas dengan kolom identitas kustom dan berkas tanpa kolom identitas.
-- [ ] Uji berkas dengan penamaan kode nomor ASTM (`1L`, `12`, `13M`, `17H`, dst.), campuran baku dan nomor ASTM, serta uji error konflik kolom ganda.
-- [ ] Pastikan hasil prediksi pada berkas berkode nomor ASTM identik (`max_diff = 0.0`) dengan berkas nama kolom baku.
+- [x] Uji berkas dengan kolom identitas kustom dan berkas tanpa kolom identitas.
+- [x] Uji berkas dengan penamaan kode nomor ASTM (`1L`, `12`, `13M`, `17H`, dst.), campuran baku dan nomor ASTM, serta uji error konflik kolom ganda.
+- [x] Pastikan hasil prediksi pada berkas berkode nomor ASTM identik (`max_diff = 0.0`) dengan berkas nama kolom baku.

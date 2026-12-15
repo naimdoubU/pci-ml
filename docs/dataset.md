@@ -169,7 +169,12 @@ Sebanyak 55 kolom kerusakan terdiri atas 19 jenis kerusakan perkerasan
 aspal. Sebanyak 18 jenis memiliki tiga kolom menurut tingkat keparahan
 rendah (L), sedang (M), dan tinggi (H). Satu jenis, yaitu POLISH_AGG,
 memiliki satu kolom tanpa tingkatan. Konvensi nama kolom adalah
-<jenis kerusakan>_<tingkat>, misalnya GATOR_CRACK_L.
+<jenis kerusakan>_<tingkat>, misalnya GATOR_CRACK_L. Selain nama baku
+tersebut, pipeline juga menerima penamaan kode nomor ASTM D6433 untuk 19
+jenis kerusakan (1L sampai 19H, dan 12 untuk POLISH_AGG, dengan nomor 19
+menggabungkan Weathering dan Raveling) termasuk variasi huruf besar/kecil,
+garis bawah (1_L), dan nol di depan (01L), yang dinormalisasi otomatis ke
+nama baku saat pembersihan data.
 
 ## Daftar Jenis Kerusakan
 
