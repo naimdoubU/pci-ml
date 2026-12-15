@@ -42,7 +42,8 @@ model, dan SHAP) dijalankan dengan satu perintah:
     uv run pci-ml
 
 Untuk memunculkan daftar argumen, jalankan `uv run pci-ml --help`\
-Untuk meregenerasi ulang output, jalankan `uv run pci-ml --force`
+Untuk meregenerasi ulang output, jalankan `uv run pci-ml --force`\
+Untuk mengganti dataset, jalankan `uv run pci-ml --dataset <nama-file.xlsx>`
 
 ### Entry Point 2: Notebook `pci-ml.ipynb`
 
