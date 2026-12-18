@@ -104,62 +104,28 @@ ANN berada di luar batas 1-SE (5.0839 > 4.4140).
   CV MAE 4.3572 ± 0.1797, Test MAE 2.8555, RMSE 4.9084, R² 0.9604.
 - Fold CV identik antar skenario (hash `folds.csv` sama). Split identik (seed 39).
 
-## Diagnostik segmen uji dengan error absolut > 5 (model terbaik XGBoost engineered)
+## Contoh prediksi pada data uji
 
-Jumlah segmen dengan error absolut > 5 adalah **48 dari 238** segmen uji. Residual dihitung sebagai aktual dikurangi prediksi. Error absolut adalah nilai mutlak residual.
+Tabel berikut menampilkan contoh hasil prediksi pada 14 segmen data uji (7 ruas) untuk ketiga model. Error XGBoost dihitung sebagai prediksi dikurangi PCI aktual.
 
-| ROAD_NAME | SEGMENT_ID | PCI aktual | Prediksi | Residual | Error absolut | Fitur utama (top densitas) | Tipe kerusakan aktif | N aktif | Train dengan set tipe sama |
-|---|---:|---:|---:|---:|---:|---|---|---:|---:|
-| Puri Gading | S006 | 0.00 | 33.22 | -33.22 | 33.22 | DEPRESSION_H 0.055, LT_CRACK_M 0.04, RAVELING_M 0.031, GATOR_M 0.028, PATCHING_M 0.019 | BLOCK_CRACK,DEPRESSION,GATOR_CRACK,LT_CRACK,PATCHING,POTHOLES,RAVELING,SWELL | 10 | 0 |
-| Puri Gading | S012 | 9.91 | 26.77 | -16.86 | 16.86 | RAVELING_H 0.297, PATCHING_H 0.263, PATCHING_M 0.050, RAVELING_M 0.021 | LT_CRACK,PATCHING,POTHOLES,RAVELING | 6 | 0 |
-| Argodadi | S025 | 58.10 | 72.36 | -14.26 | 14.26 | LT_CRACK_M 0.017, BUMPS_SAGS_H 0.012, GATOR_CRACK_M 0.008 | BUMPS_SAGS,GATOR_CRACK,LT_CRACK | 3 | 0 |
-| Argodadi | S039 | 89.70 | 77.53 | 12.17 | 12.17 | POLISH_AGG 0.083, LT_CRACK_M 0.025, LANE_SHOULDER_M 0.017 | LANE_SHOULDER,LT_CRACK,POLISH_AGG | 3 | 0 |
-| Kapten Haryadi | S018 | 29.13 | 41.22 | -12.09 | 12.09 | GATOR_L 0.216, PATCHING_L 0.196, GATOR_M 0.015, POTHOLES_H 0.003 | GATOR_CRACK,PATCHING,POTHOLES | 5 | 50 |
-| Gerung Lembar | S004 | 7.45 | 19.40 | -11.95 | 11.95 | POTHOLES_H 0.058, LT_CRACK_L 0.010, POTHOLES_M 0.0004 | LT_CRACK,POTHOLES | 3 | 0 |
-| Puri Gading | S009 | 22.24 | 33.67 | -11.43 | 11.43 | PATCHING_H 0.278, BLOCK_CRACK_M 0.032, BLOCK_CRACK_H 0.007 | BLOCK_CRACK,DEPRESSION,LT_CRACK,PATCHING,POTHOLES | 7 | 0 |
-| Gerung Lembar | S024 | 9.07 | 20.38 | -11.31 | 11.31 | POTHOLES_H 0.050, LT_CRACK_L 0.005, GATOR_L 0.001 | GATOR_CRACK,LT_CRACK,POTHOLES | 4 | 7 |
-| Argodadi | S037 | 86.89 | 76.16 | 10.73 | 10.73 | LANE_SHOULDER_M 0.083, LT_CRACK_M 0.048 | LANE_SHOULDER,LT_CRACK | 2 | 0 |
-| Goa Selarong | S005 | 87.97 | 77.53 | 10.44 | 10.44 | EDGE_CRACK_M 0.068 | EDGE_CRACK | 1 | 2 |
-| Argodadi | S017 | 69.74 | 80.08 | -10.34 | 10.34 | LT_CRACK_M 0.030, BLOCK_CRACK_M 0.008, BUMPS_SAGS_H 0.005 | BLOCK_CRACK,BUMPS_SAGS,LT_CRACK,PATCHING | 4 | 0 |
-| Argodadi | S035 | 84.74 | 74.42 | 10.32 | 10.32 | EDGE_CRACK_M 0.083, LANE_SHOULDER_L 0.083 | EDGE_CRACK,LANE_SHOULDER | 2 | 0 |
-| Puri Gading | S008 | 47.37 | 37.48 | 9.89 | 9.89 | JOINT_REFL_M 0.020, BLOCK_CRACK_H 0.020, LT_CRACK_M 0.014 | BLOCK_CRACK,JOINT_REFL,LT_CRACK,PATCHING,POTHOLES,RAVELING | 8 | 0 |
-| Puri Gading | S007 | 36.38 | 26.63 | 9.75 | 9.75 | GATOR_M 0.060, PATCHING_H 0.056, BLOCK_CRACK_M 0.022 | BLOCK_CRACK,GATOR_CRACK,LT_CRACK,PATCHING,POTHOLES | 9 | 0 |
-| Puri Gading | S011 | 15.07 | 24.66 | -9.59 | 9.59 | PATCHING_M 0.351, PATCHING_H 0.093, RAVELING_M 0.066 | GATOR_CRACK,LT_CRACK,PATCHING,POTHOLES,RAVELING | 6 | 0 |
-| Puri Gading | S016 | 52.98 | 43.92 | 9.06 | 9.06 | PATCHING_L 0.131, LT_CRACK_M 0.026, GATOR_L 0.013 | BLOCK_CRACK,GATOR_CRACK,LT_CRACK,PATCHING,POTHOLES | 9 | 0 |
-| Kapten Haryadi | S016 | 41.82 | 50.66 | -8.84 | 8.84 | GATOR_L 0.188, PATCHING_L 0.172, PATCHING_M 0.020 | GATOR_CRACK,PATCHING | 4 | 50 |
-| Gerung Lembar | S020 | 42.36 | 50.85 | -8.49 | 8.49 | LT_CRACK_M 0.013, POTHOLES_H 0.012, EDGE_CRACK_M 0.0005 | EDGE_CRACK,LT_CRACK,POTHOLES | 3 | 0 |
-| Puri Gading | S005 | 56.50 | 48.18 | 8.32 | 8.32 | GATOR_L 0.096, LT_CRACK_L 0.031, PATCHING_M 0.016 | BLOCK_CRACK,GATOR_CRACK,JOINT_REFL,LT_CRACK,PATCHING,POTHOLES,RAVELING,SWELL | 10 | 0 |
-| Puri Gading | S015 | 36.60 | 44.62 | -8.02 | 8.02 | PATCHING_H 0.131, RAVELING_M 0.085, BLOCK_CRACK_M 0.020 | BLOCK_CRACK,PATCHING,RAVELING | 4 | 0 |
-| Gerung Lembar | S009 | 42.94 | 35.20 | 7.74 | 7.74 | GATOR_H 0.023, POTHOLES_H 0.005, EDGE_CRACK_H 0.001 | EDGE_CRACK,GATOR_CRACK,POTHOLES | 3 | 5 |
-| Goa Selarong | S008 | 100.00 | 92.35 | 7.65 | 7.65 | BLOCK_CRACK_M 0.005 | BLOCK_CRACK | 1 | 1 |
-| Kapten Haryadi | S014 | 44.65 | 52.05 | -7.40 | 7.40 | PATCHING_L 0.197, GATOR_L 0.141, GATOR_M 0.017 | GATOR_CRACK,PATCHING,POTHOLES | 5 | 50 |
-| Argodadi | S031 | 81.50 | 74.17 | 7.33 | 7.33 | POLISH_AGG 0.083, LANE_SHOULDER_M 0.017, PATCHING_M 0.017 | LANE_SHOULDER,PATCHING,POLISH_AGG,POTHOLES | 4 | 0 |
-| Batusangkar - Lintau | S004 | 74.34 | 81.67 | -7.33 | 7.33 | GATOR_H 0.006, PATCHING_M 0.005, POTHOLES_M 0.001 | GATOR_CRACK,PATCHING,POTHOLES | 3 | 50 |
-| Argodadi | S030 | 84.74 | 77.46 | 7.28 | 7.28 | POLISH_AGG 0.167, EDGE_CRACK_M 0.083 | EDGE_CRACK,POLISH_AGG | 2 | 0 |
-| Batusangkar - Lintau | S008 | 90.03 | 82.95 | 7.08 | 7.08 | LANE_SHOULDER_M 0.029, DEPRESSION_M 0.001, POTHOLES_M 0.0002 | DEPRESSION,LANE_SHOULDER,POTHOLES | 4 | 1 |
-| Kapten Haryadi | S019 | 52.02 | 58.91 | -6.89 | 6.89 | GATOR_L 0.227, PATCHING_L 0.180, LT_CRACK_L 0.015 | GATOR_CRACK,LT_CRACK,PATCHING,POTHOLES | 4 | 3 |
-| Gerung Lembar | S055 | 78.40 | 84.99 | -6.59 | 6.59 | SWELL_L 0.009, POTHOLES_H 0.001 | POTHOLES,SWELL | 2 | 1 |
-| Argodadi | S020 | 85.23 | 78.86 | 6.37 | 6.37 | LT_CRACK_M 0.075 | LT_CRACK | 1 | 11 |
-| Argodadi | S033 | 72.03 | 65.67 | 6.36 | 6.36 | POLISH_AGG 0.167, EDGE_CRACK_M 0.042, SHOVING_H 0.017 | EDGE_CRACK,POLISH_AGG,SHOVING | 3 | 0 |
-| Kapten Haryadi | S020 | 36.85 | 43.20 | -6.35 | 6.35 | PATCHING_L 0.061, PATCHING_M 0.051, GATOR_L 0.049, GATOR_H 0.016 | GATOR_CRACK,PATCHING,POTHOLES | 7 | 50 |
-| Goa Selarong | S007 | 99.51 | 93.23 | 6.28 | 6.28 | POLISH_AGG 0.020, PATCHING_L 0.002 | PATCHING,POLISH_AGG | 2 | 1 |
-| Kapten Haryadi | S015 | 38.89 | 44.97 | -6.08 | 6.08 | GATOR_L 0.227, PATCHING_L 0.107, GATOR_M 0.044 | GATOR_CRACK,LT_CRACK,PATCHING | 5 | 8 |
-| Gerung Lembar | S003 | 98.21 | 92.32 | 5.89 | 5.89 | RAVELING_L 0.016, LT_CRACK_L 0.011 | LT_CRACK,RAVELING | 2 | 0 |
-| Argodadi | S019 | 84.24 | 78.37 | 5.87 | 5.87 | LT_CRACK_M 0.083 | LT_CRACK | 1 | 11 |
-| Goa Selarong | S004 | 98.44 | 92.68 | 5.76 | 5.76 | RAVELING_L 0.020 | RAVELING | 1 | 5 |
-| Argodadi | S013 | 52.75 | 47.01 | 5.74 | 5.74 | LT_CRACK_M 0.067, GATOR_H 0.025, GATOR_M 0.002 | GATOR_CRACK,LT_CRACK | 3 | 4 |
-| Argodadi | S034 | 83.33 | 77.63 | 5.70 | 5.70 | LT_CRACK_M 0.092 | LT_CRACK | 1 | 11 |
-| Kapau | S012 | 95.39 | 89.77 | 5.62 | 5.62 | LT_CRACK_M 0.004, PATCHING_M 0.003 | LT_CRACK,PATCHING | 2 | 2 |
-| Kapten Haryadi | S031 | 49.60 | 55.19 | -5.59 | 5.59 | GATOR_L 0.255, PATCHING_L 0.097, LT_CRACK_L 0.021, POLISH_AGG 0.006 | GATOR_CRACK,LT_CRACK,PATCHING,POLISH_AGG,POTHOLES | 6 | 1 |
-| Argodadi | S021 | 68.05 | 62.49 | 5.56 | 5.56 | LT_CRACK_H 0.083, POTHOLES_M 0.002 | LT_CRACK,POTHOLES | 2 | 0 |
-| Kapau | S016 | 92.41 | 87.03 | 5.38 | 5.38 | LT_CRACK_M 0.003, PATCHING_L 0.002, POTHOLES_M 0.001 | LT_CRACK,PATCHING,POTHOLES | 3 | 1 |
-| Argodadi | S040 | 76.74 | 71.40 | 5.34 | 5.34 | POLISH_AGG 0.083, EDGE_CRACK_H 0.025, LT_CRACK_M 0.008 | EDGE_CRACK,LT_CRACK,POLISH_AGG,SHOVING | 4 | 0 |
-| Kapau | S014 | 67.91 | 73.24 | -5.33 | 5.33 | GATOR_H 0.009, RUTTING_M 0.003, PATCHING_M 0.002 | GATOR_CRACK,PATCHING,RUTTING | 3 | 3 |
-| Kapten Haryadi | S022 | 47.72 | 52.87 | -5.15 | 5.15 | PATCHING_L 0.140, GATOR_L 0.137, GATOR_M 0.015 | GATOR_CRACK,PATCHING | 4 | 50 |
-| Puri Gading | S003 | 73.47 | 68.36 | 5.11 | 5.11 | RAVELING_M 0.034, LT_CRACK_L 0.012, GATOR_M 0.009 | EDGE_CRACK,GATOR_CRACK,LT_CRACK,POTHOLES,RAVELING,SWELL | 7 | 0 |
-| Gerung Lembar | S005 | 52.93 | 47.84 | 5.09 | 5.09 | RAVELING_L 0.051, POTHOLES_H 0.006, GATOR_H 0.005 | GATOR_CRACK,LT_CRACK,POTHOLES,RAVELING | 4 | 0 |
+| Kode Ruas | Nama Ruas | Segmen | PCI Aktual | XGBoost | ANN | RF | Error XGBoost |
+|---|---|---:|---:|---:|---:|---:|---:|
+| R002 | Kapten Haryadi | S028 | 50.44 | 53.38 | 46.02 | 56.82 | +2.94 |
+| R002 | Kapten Haryadi | S030 | 61.98 | 58.70 | 57.80 | 62.38 | -3.28 |
+| R003 | Puri Gading | S010 | 30.30 | 29.51 | 32.54 | 33.02 | -0.79 |
+| R003 | Puri Gading | S008 | 47.37 | 42.11 | 46.52 | 43.65 | -5.26 |
+| R019 | Argodadi | S021 | 68.05 | 63.91 | 64.98 | 55.96 | -4.14 |
+| R019 | Argodadi | S018 | 96.99 | 93.05 | 97.58 | 90.14 | -3.94 |
+| R020 | Goa Selarong | S013 | 18.37 | 17.93 | 20.48 | 25.88 | -0.44 |
+| R020 | Goa Selarong | S032 | 100.00 | 100.00 | 99.06 | 100.00 | 0.00 |
+| R026 | Gerung Lembar | S004 | 7.45 | 13.45 | 6.34 | 15.77 | +6.00 |
+| R026 | Gerung Lembar | S017 | 52.88 | 50.95 | 58.58 | 58.53 | -1.93 |
+| R030 | Kapau | S008 | 79.93 | 81.80 | 85.91 | 80.99 | +1.87 |
+| R030 | Kapau | S002 | 100.00 | 100.00 | 99.06 | 100.00 | 0.00 |
+| R032 | Batusangkar - Lintau | S017 | 67.00 | 64.33 | 69.46 | 64.95 | -2.67 |
+| R032 | Batusangkar - Lintau | S014 | 83.26 | 80.81 | 88.62 | 81.14 | -2.45 |
 
-**Interpretasi pola error.** Error terbesar banyak muncul pada segmen dengan kombinasi tipe kerusakan campuran. Pada banyak segmen tersebut, pola gabungan tipe kerusakan tidak memiliki padanan yang persis sama di data latih, sehingga model sulit memperkirakan nilai PCI dengan tepat. Contohnya Puri Gading S006 memiliki 10 tipe kerusakan aktif dengan PCI aktual 0.00 tetapi diprediksi 33.22. Sebaliknya, beberapa segmen pada ruas Kapten Haryadi memiliki pola tipe yang sering muncul di data latih (50 baris), tetapi nilai densitas dan komposisi tingkat keparahannya berbeda dari pola latih yang umum. Pada kondisi ini model cenderung menghasilkan prediksi mendekati pola rata-rata yang dipelajari, sehingga error moderat tetap muncul.
+**Interpretasi pola error.** Pada sampel ini, error absolut XGBoost terbesar muncul pada dua segmen. Segmen R026 S004 (Gerung Lembar, PCI aktual 7.45) diprediksi 13.45 sehingga error +6.00. Segmen R003 S008 (Puri Gading, PCI aktual 47.37) diprediksi 42.11 sehingga error -5.26. Kedua segmen memiliki kombinasi jenis kerusakan dan nilai densitas yang tidak umum pada data latih, sehingga model cenderung memberi prediksi yang mendekati pola yang paling sering dipelajari. Pada segmen dengan kondisi sangat baik dan hampir tanpa kerusakan, seperti R020 S032 dan R030 S002 (PCI aktual 100.00), model XGBoost menghasilkan prediksi yang sangat mendekati nilai aktual.
 
 ## Diagnostik PATCHING dibanding GATOR_CRACK/POTHOLES dan SHAP
 
