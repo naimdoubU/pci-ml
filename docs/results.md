@@ -33,14 +33,23 @@ XGBoost berada di luar batas 1-SE (5.4855 > 5.4033).
 
 #### Visualisasi Skenario 1 (Baseline)
 
-![MAE per repeat RF (baseline)](../outputs/pci-ml-26/n100_t0.2_s0.01_p0/f5_r10_s42_ti20/baseline/rf/03a_mae_per_repeat_rf.png)
-![Prediksi OOF RF (baseline)](../outputs/pci-ml-26/n100_t0.2_s0.01_p0/f5_r10_s42_ti20/baseline/rf/03b_prediksi_oof_rf.png)
+**Random Forest**
 
-![MAE per repeat XGBoost (baseline)](../outputs/pci-ml-26/n100_t0.2_s0.01_p0/f5_r10_s42_ti20/baseline/xgb/04a_mae_per_repeat_xgb.png)
-![Prediksi OOF XGBoost (baseline)](../outputs/pci-ml-26/n100_t0.2_s0.01_p0/f5_r10_s42_ti20/baseline/xgb/04b_prediksi_oof_xgb.png)
+| MAE per repeat | Prediksi OOF (repeat median) |
+|---|---|
+| ![MAE per repeat RF (baseline)](../outputs/pci-ml-26/n100_t0.2_s0.01_p0/f5_r10_s42_ti20/baseline/rf/03a_mae_per_repeat_rf.png) | ![Prediksi OOF RF (baseline)](../outputs/pci-ml-26/n100_t0.2_s0.01_p0/f5_r10_s42_ti20/baseline/rf/03b_prediksi_oof_rf.png) |
 
-![MAE per repeat ANN (baseline)](../outputs/pci-ml-26/n100_t0.2_s0.01_p0/f5_r10_s42_ti20/baseline/ann/05a_mae_per_repeat_ann.png)
-![Prediksi OOF ANN (baseline)](../outputs/pci-ml-26/n100_t0.2_s0.01_p0/f5_r10_s42_ti20/baseline/ann/05b_prediksi_oof_ann.png)
+**XGBoost**
+
+| MAE per repeat | Prediksi OOF (repeat median) |
+|---|---|
+| ![MAE per repeat XGBoost (baseline)](../outputs/pci-ml-26/n100_t0.2_s0.01_p0/f5_r10_s42_ti20/baseline/xgb/04a_mae_per_repeat_xgb.png) | ![Prediksi OOF XGBoost (baseline)](../outputs/pci-ml-26/n100_t0.2_s0.01_p0/f5_r10_s42_ti20/baseline/xgb/04b_prediksi_oof_xgb.png) |
+
+**ANN**
+
+| MAE per repeat | Prediksi OOF (repeat median) |
+|---|---|
+| ![MAE per repeat ANN (baseline)](../outputs/pci-ml-26/n100_t0.2_s0.01_p0/f5_r10_s42_ti20/baseline/ann/05a_mae_per_repeat_ann.png) | ![Prediksi OOF ANN (baseline)](../outputs/pci-ml-26/n100_t0.2_s0.01_p0/f5_r10_s42_ti20/baseline/ann/05b_prediksi_oof_ann.png) |
 
 #### SHAP model pemenang Skenario 1 (ANN)
 
@@ -62,14 +71,23 @@ ANN berada di luar batas 1-SE (5.0839 > 4.4140).
 
 #### Visualisasi Skenario 2 (Engineered)
 
-![MAE per repeat RF (engineered)](../outputs/pci-ml-26/n100_t0.2_s0.01_p0/f5_r10_s42_ti20/engineered/rf/03a_mae_per_repeat_rf.png)
-![Prediksi OOF RF (engineered)](../outputs/pci-ml-26/n100_t0.2_s0.01_p0/f5_r10_s42_ti20/engineered/rf/03b_prediksi_oof_rf.png)
+**Random Forest**
 
-![MAE per repeat XGBoost (engineered)](../outputs/pci-ml-26/n100_t0.2_s0.01_p0/f5_r10_s42_ti20/engineered/xgb/04a_mae_per_repeat_xgb.png)
-![Prediksi OOF XGBoost (engineered)](../outputs/pci-ml-26/n100_t0.2_s0.01_p0/f5_r10_s42_ti20/engineered/xgb/04b_prediksi_oof_xgb.png)
+| MAE per repeat | Prediksi OOF (repeat median) |
+|---|---|
+| ![MAE per repeat RF (engineered)](../outputs/pci-ml-26/n100_t0.2_s0.01_p0/f5_r10_s42_ti20/engineered/rf/03a_mae_per_repeat_rf.png) | ![Prediksi OOF RF (engineered)](../outputs/pci-ml-26/n100_t0.2_s0.01_p0/f5_r10_s42_ti20/engineered/rf/03b_prediksi_oof_rf.png) |
 
-![MAE per repeat ANN (engineered)](../outputs/pci-ml-26/n100_t0.2_s0.01_p0/f5_r10_s42_ti20/engineered/ann/05a_mae_per_repeat_ann.png)
-![Prediksi OOF ANN (engineered)](../outputs/pci-ml-26/n100_t0.2_s0.01_p0/f5_r10_s42_ti20/engineered/ann/05b_prediksi_oof_ann.png)
+**XGBoost**
+
+| MAE per repeat | Prediksi OOF (repeat median) |
+|---|---|
+| ![MAE per repeat XGBoost (engineered)](../outputs/pci-ml-26/n100_t0.2_s0.01_p0/f5_r10_s42_ti20/engineered/xgb/04a_mae_per_repeat_xgb.png) | ![Prediksi OOF XGBoost (engineered)](../outputs/pci-ml-26/n100_t0.2_s0.01_p0/f5_r10_s42_ti20/engineered/xgb/04b_prediksi_oof_xgb.png) |
+
+**ANN**
+
+| MAE per repeat | Prediksi OOF (repeat median) |
+|---|---|
+| ![MAE per repeat ANN (engineered)](../outputs/pci-ml-26/n100_t0.2_s0.01_p0/f5_r10_s42_ti20/engineered/ann/05a_mae_per_repeat_ann.png) | ![Prediksi OOF ANN (engineered)](../outputs/pci-ml-26/n100_t0.2_s0.01_p0/f5_r10_s42_ti20/engineered/ann/05b_prediksi_oof_ann.png) |
 
 #### SHAP model pemenang Skenario 2 (XGBoost)
 
