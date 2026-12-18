@@ -281,6 +281,14 @@ def show_shap_tables(type_ranking, engineered):
         ["center", "left", "center", "center", "left"],
     )
 
+    if engineered.empty:
+        display(
+            Markdown(
+                "**Fitur agregat hasil rekayasa:** tidak ada (skenario baseline / tanpa fitur rekayasa)."
+            )
+        )
+        return
+
     rows = [
         [
             int(row.rank),
@@ -343,15 +351,22 @@ def save_shap_outputs(result, type_ranking, values_table, config, engineered=Non
     if engineered is None:
         paths.pop("engineered_ranking", None)
 
+    present_engineered = [name for name in result["feature_names"] if name in ENGINEERED_FEATURES]
+    baseline_note = "semua fitur model = 0 (baseline tanpa kerusakan)"
+    if present_engineered:
+        baseline_note += f"; fitur agregat = 0 ({', '.join(present_engineered)})"
+
     meta = {
-        "format_version": 3,
+        "format_version": 4,
         "model": result["model"],
         "model_key": result["model_key"],
         "split_tag": config.split_tag,
         "cv_tag": config.cv_tag,
+        "feature_set": config.feature_set,
+        "feature_names": list(result["feature_names"]),
         "explainer": result["explainer"],
         "shap_version": shap.__version__,
-        "baseline": "semua fitur distress = 0; TOTAL_DENSITY/TOTAL_L/TOTAL_M/TOTAL_H = 0",
+        "baseline": baseline_note,
         "baseline_pci": result["baseline_pci"],
         "base_value": result["base_value"],
         "ranking_basis": "mean_abs_shap",
@@ -363,10 +378,10 @@ def save_shap_outputs(result, type_ranking, values_table, config, engineered=Non
         "n_explained": int(len(result["values"])),
         "n_features": int(len(result["feature_names"])),
         "n_distress_types": int(len(type_ranking)),
-        "engineered_features": list(ENGINEERED_FEATURES),
+        "engineered_features": present_engineered,
         "engineered_feature_note": (
             "Fitur agregat tidak dimasukkan ke ranking distress karena "
-            "merupakan penjumlahan fitur mentah; pengaruhnya dilaporkan terpisah."
+            "merupakan turunan/penjumlahan fitur mentah; pengaruhnya dilaporkan terpisah."
         ),
         "top_distress_types": [
             {

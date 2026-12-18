@@ -25,15 +25,19 @@ proporsi data uji 20% dengan toleransi 1%, nilai PCI minimum 0, 5 fold
 dengan 10 repeat, seed CV 42, tuning sebanyak 20 kandidat per model, dan
 `threads` = 1. Setiap run selalu mencakup ketiga model (`rf`, `xgb`, `ann`).
 
-Konfigurasi direpresentasikan oleh dua tag path:
+Konfigurasi direpresentasikan oleh tag path:
 
 - Tag split dirakit dari `n_seed`, `test_size`, `share_tol`, dan `pci_min`.
   Nilai bawaan menghasilkan `n100_t0.2_s0.01_p0`.
 - Tag CV dirakit dari `folds`, `repeats`, `seed`, dan `tune_iter`. Nilai
   bawaan menghasilkan `f5_r10_s42_ti20`.
+- Skenario fitur dipilih lewat `--feature-set` (`baseline` atau `engineered`)
+  dan dipisahkan ke subfolder tersendiri agar artefak tidak saling menimpa.
 
-Dengan kedua tag tersebut, hasil konfigurasi bawaan berada di
-`outputs/pci-ml-26/n100_t0.2_s0.01_p0/f5_r10_s42_ti20/`.
+Dengan konfigurasi bawaan, hasil berada di:
+
+- `outputs/pci-ml-26/n100_t0.2_s0.01_p0/f5_r10_s42_ti20/baseline/` (55 fitur)
+- `outputs/pci-ml-26/n100_t0.2_s0.01_p0/f5_r10_s42_ti20/engineered/` (59 fitur)
 
 ## 1. Persiapan Data
 
@@ -45,13 +49,20 @@ dibuang.
 Nilai PCI dibatasi pada rentang 0 sampai 100, sedangkan nilai kosong pada
 fitur kerusakan diisi 0. Selanjutnya setiap kolom kerusakan diubah menjadi
 density, yaitu kuantitas kerusakan dibagi luas segmen (SEGMENT_AREA),
-dibatasi pada rentang 0 sampai 1. Terakhir dibuat empat fitur agregat:
-TOTAL_DENSITY serta total per tingkat keparahan rendah, sedang, dan tinggi
-(TOTAL_L, TOTAL_M, TOTAL_H).
+dibatasi pada rentang 0 sampai 1.
 
-Hasil tahap ini adalah satu tabel data berisi 59 fitur (55 kolom
-kerusakan mentah dan 4 fitur agregat) dengan PCI sebagai target. Pada
-dataset saat ini tersedia 1.177 segmen setelah pembersihan.
+Dari density tersebut disiapkan dua skenario fitur (tanpa DV/TDV/CDV):
+
+- **Skenario 1 (Baseline, 55 fitur):** hanya `RAW_FEATURES` densitas
+  (18 jenis × L/M/H + `POLISH_AGG`), sesuai ASTM D6433 Pasal 9.1-9.2.
+- **Skenario 2 (Rekayasa Fitur Berbasis ASTM, 59 fitur):** 55 fitur dasar
+  ditambah `TOTAL_DENSITY`, `TOTAL_L`, `TOTAL_M`, `TOTAL_H` (agregasi densitas,
+  Pasal 9.5.5.1).
+
+Split disimpan sebagai superset kanonik (55 raw + 4 fitur rekayasa); pemilihan
+skenario dilakukan saat tuning/CV/final fit dengan mem-filter kolom fitur.
+
+Pada dataset saat ini tersedia 1.177 segmen setelah pembersihan.
 
 ## 2. Pembagian Data Latih dan Data Uji
 
@@ -68,7 +79,8 @@ dan `meta.json`. Pada konfigurasi saat ini seed yang terpilih adalah 39, dengan
 939 baris latih dari 27 ruas dan 238 baris uji dari 7 ruas.
 
 Tahap ini menghasilkan figur: `01_distribusi_jenis_kerusakan.png`.
-Bila split dibuat ulang, pipeline perlu dijalankan lagi untuk menghindari ketidaksesuaian data input dengan output
+Bila split dibuat ulang, artefak CV kedua skenario di bawah tag CV yang sama
+dibersihkan agar tidak stale.
 
 ## 3. Tuning Hyperparameter
 
@@ -99,7 +111,7 @@ ukuran dan sebaran bin PCI (0-20, 20-40, 40-60, 60-80, 80-100, dan 100).
 
 Hasil tahap ini adalah ringkasan hasil repeated stratified group CV dan grafik performa setiap model di masing-masing folder model:
 
-`outputs/pci-ml-26/n100_t0.2_s0.01_p0/f5_r10_s42_ti20/<model>`
+`outputs/pci-ml-26/n100_t0.2_s0.01_p0/f5_r10_s42_ti20/<feature_set>/<model>`
 
 ## 5. Final Fit dan Prediksi Data Uji
 
@@ -121,25 +133,25 @@ terendah). Data uji tidak dipakai untuk memilih model; data uji hanya
 dipakai sebagai evaluasi akhir pada bagian 5.
 
 Hasil tahap ini adalah
-`outputs/pci-ml-26/n100_t0.2_s0.01_p0/f5_r10_s42_ti20/summary.json`, berisi
+`outputs/pci-ml-26/n100_t0.2_s0.01_p0/f5_r10_s42_ti20/<feature_set>/summary.json`, berisi
 model terpilih, nilai standard error dan batas 1-SE, urutan peringkat
-lengkap, dan skor uji tiap model. Pada dataset saat ini model terpilih
-adalah XGBoost. Angka lengkap peringkat tercantum pada [Berkas Hasil Pipeline](results.md).
+lengkap, dan skor uji tiap model. Angka lengkap peringkat tercantum pada [Berkas Hasil Pipeline](results.md).
 
 ## 7. Interpretasi Model Terbaik dengan SHAP
 
 Tujuan tahap ini menjelaskan faktor apa saja yang paling memengaruhi
 prediksi model terpilih pada data uji. Nilai SHAP dihitung untuk setiap
 fitur dan setiap segmen uji, dengan baseline berupa segmen tanpa kerusakan
-semua bernilai nol. Nilai SHAP dihitung dari output mentah model sebelum
-pembatasan rentang 0 sampai 100 agar sifat aditif dan kontribusi fitur tetap
-terjaga. Nilai SHAP kemudian diagregasikan per jenis kerusakan
-(19 jenis) dan dilaporkan terpisah untuk empat fitur agregat hasil
-rekayasa, karena fitur agregat merupakan penjumlahan fitur mentah.
+(semua fitur model bernilai nol). Nilai SHAP dihitung dari output mentah model
+sebelum pembatasan rentang 0 sampai 100 agar sifat aditif dan kontribusi fitur
+tetap terjaga. Nilai SHAP kemudian diagregasikan per jenis kerusakan
+(19 jenis) dan dilaporkan terpisah untuk fitur agregat hasil rekayasa
+(4 fitur pada Skenario 2; kosong pada Skenario 1), karena fitur agregat
+merupakan turunan/penjumlahan fitur mentah.
 
 Hasil tahap ini tersimpan di:
 
-`outputs/pci-ml-26/n100_t0.2_s0.01_p0/f5_r10_s42_ti20/shap/`
+`outputs/pci-ml-26/n100_t0.2_s0.01_p0/f5_r10_s42_ti20/<feature_set>/shap/`
 
 
 
@@ -147,43 +159,43 @@ Hasil tahap ini tersimpan di:
 **Legenda Path:**
 * `$BASE` = `outputs/pci-ml-26/n100_t0.2_s0.01_p0`
 * `$CV` = `$BASE/f5_r10_s42_ti20`
+* `$SCENARIO` = `$CV/<feature_set>` (`baseline` atau `engineered`)
 * `{model}` = `rf`, `xgb`, `ann`
 
 <div align="center">
 
 | Path | Keterangan |
 |---|---|
-| `$BASE/split/train.csv` | Data latih. |
-| `$BASE/split/test.csv` | Data uji. |
-| `$BASE/split/meta.json` | Seed, parameter split, dan daftar fitur. |
+| `$BASE/split/train.csv` | Data latih (superset kanonik). |
+| `$BASE/split/test.csv` | Data uji (superset kanonik). |
+| `$BASE/split/meta.json` | Seed, parameter split, dan daftar fitur superset. |
 | `$BASE/split/01_distribusi_jenis_kerusakan.png` | Distribusi jenis kerusakan latih versus uji. |
-| `$CV/config.json` | Metadata seluruh argumen run, tag split, dan tag CV. |
-| `$CV/folds.csv` | Tabel audit pembagian fold untuk semua repeat. |
-| `$CV/summary.json` | Model terpilih, standard error, batas 1-SE, peringkat, dan skor uji tiap model. |
-| `$CV/{model}/tuned_params.json` | Parameter terbaik dan skor tuning untuk RF, XGBoost, dan ANN. |
-| `$CV/{model}/repeats.csv` | Metrik per repeat untuk RF, XGBoost, dan ANN. |
-| `$CV/{model}/summary.json` | Ringkasan lengkap tiap model, termasuk skor uji. |
-| `$CV/{model}/test_predictions.csv` | Prediksi data uji untuk masing-masing model. |
-| `$CV/rf/rf.joblib` | Model final RF. |
-| `$CV/xgb/xgb.ubj` | Model final XGBoost. |
-| `$CV/ann/ann.pt` | Model final ANN. |
-| `$CV/{model}/oof/repeat_01.csv` s.d. `repeat_10.csv` | Prediksi out-of-fold tiap model per repeat. |
-| `$CV/rf/03a_mae_per_repeat_rf.png` | Grafik MAE per repeat RF. |
-| `$CV/rf/03b_prediksi_oof_rf.png` | Grafik prediksi OOF RF. |
-| `$CV/xgb/04a_mae_per_repeat_xgb.png` | Grafik MAE per repeat XGBoost. |
-| `$CV/xgb/04b_prediksi_oof_xgb.png` | Grafik prediksi OOF XGBoost. |
-| `$CV/ann/05a_mae_per_repeat_ann.png` | Grafik MAE per repeat ANN. |
-| `$CV/ann/05b_prediksi_oof_ann.png` | Grafik prediksi OOF ANN. |
-| `$CV/shap/shap_values.csv` | Nilai SHAP per fitur dan segmen uji. |
-| `$CV/shap/shap_distress_type_ranking.csv` | Peringkat kontribusi per jenis kerusakan. |
-| `$CV/shap/shap_engineered_ranking.csv` | Peringkat kontribusi empat fitur agregat. |
-| `$CV/shap/shap_meta.json` | Metadata explainer, baseline, dan path artefak SHAP. |
-| `$CV/shap/06_shap_distress_type_importance_xgb.png` | Grafik kontribusi jenis kerusakan. |
+| `$SCENARIO/config.json` | Metadata argumen run, skenario fitur, tag split/CV, dan daftar fitur model. |
+| `$SCENARIO/folds.csv` | Tabel audit pembagian fold untuk semua repeat. |
+| `$SCENARIO/summary.json` | Model terpilih, standard error, batas 1-SE, peringkat, dan skor uji tiap model. |
+| `$SCENARIO/{model}/tuned_params.json` | Parameter terbaik dan skor tuning untuk RF, XGBoost, dan ANN. |
+| `$SCENARIO/{model}/repeats.csv` | Metrik per repeat untuk RF, XGBoost, dan ANN. |
+| `$SCENARIO/{model}/summary.json` | Ringkasan lengkap tiap model, termasuk fitur skenario dan skor uji. |
+| `$SCENARIO/{model}/test_predictions.csv` | Prediksi data uji untuk masing-masing model. |
+| `$SCENARIO/rf/rf.joblib` | Model final RF. |
+| `$SCENARIO/xgb/xgb.ubj` | Model final XGBoost. |
+| `$SCENARIO/ann/ann.pt` | Model final ANN. |
+| `$SCENARIO/{model}/oof/repeat_01.csv` s.d. `repeat_10.csv` | Prediksi out-of-fold tiap model per repeat. |
+| `$SCENARIO/rf/03a_mae_per_repeat_rf.png` | Grafik MAE per repeat RF. |
+| `$SCENARIO/rf/03b_prediksi_oof_rf.png` | Grafik prediksi OOF RF. |
+| `$SCENARIO/xgb/04a_mae_per_repeat_xgb.png` | Grafik MAE per repeat XGBoost. |
+| `$SCENARIO/xgb/04b_prediksi_oof_xgb.png` | Grafik prediksi OOF XGBoost. |
+| `$SCENARIO/ann/05a_mae_per_repeat_ann.png` | Grafik MAE per repeat ANN. |
+| `$SCENARIO/ann/05b_prediksi_oof_ann.png` | Grafik prediksi OOF ANN. |
+| `$SCENARIO/shap/shap_values.csv` | Nilai SHAP per fitur dan segmen uji. |
+| `$SCENARIO/shap/shap_distress_type_ranking.csv` | Peringkat kontribusi per jenis kerusakan (19 jenis). |
+| `$SCENARIO/shap/shap_engineered_ranking.csv` | Peringkat kontribusi fitur agregat (kosong pada baseline). |
+| `$SCENARIO/shap/shap_meta.json` | Metadata explainer, baseline, fitur model, dan path artefak SHAP. |
+| `$SCENARIO/shap/06_shap_distress_type_importance_<model>.png` | Grafik kontribusi jenis kerusakan model pemenang. |
 
 </div>
 
-File `.pipeline.lock` pada folder
-`outputs/pci-ml-26/n100_t0.2_s0.01_p0/f5_r10_s42_ti20/` bukan artefak: berkas
+File `.pipeline.lock` pada folder skenario (`$SCENARIO/`) bukan artefak: berkas
 ini hanya menandakan pipeline sedang berjalan dan dihapus di blok `finally`.
 
 ## Perilaku dan Reproduksibilitas
@@ -191,13 +203,15 @@ ini hanya menandakan pipeline sedang berjalan dan dihapus di blok `finally`.
 CLI memeriksa keberadaan seluruh artefak per stage. Status `complete`
 membuatnya berhenti tanpa training; status `partial` menjalankan hanya stage
 yang belum lengkap lewat `ensure_stage`, lengkap dengan pembuangan artefak
-hilir yang basi; status `absent` menjalankan keenam stage. `--force` selalu
-menghapus folder `outputs/pci-ml-26/n100_t0.2_s0.01_p0/f5_r10_s42_ti20/`
-dan menjalankan semua stage. Karena pengecekan tidak memakai hash, perubahan
-pada isi dataset dengan nama berkas sama tidak terdeteksi otomatis —
+hilir yang basi; status `absent` menjalankan keenam stage. `--force` menghapus
+folder skenario target (`$SCENARIO/`) lalu menjalankan semua stage. Regenerasi
+split membersihkan seluruh folder CV di bawah tag CV yang sama (`$CV/`) karena
+split dipakai bersama oleh kedua skenario. Karena pengecekan tidak memakai hash,
+perubahan pada isi dataset dengan nama berkas sama tidak terdeteksi otomatis -
 `--force` adalah jalan keluarnya. Lock `O_CREAT|O_EXCL` mencegah dua proses
-menulis artefak bersamaan. Notebook memakai `is_stage_complete` dan `stage_run` yang sama serta tidak menulis
-lock maupun `config.json` selama semua stage lengkap.
+menulis artefak skenario yang sama bersamaan. Notebook memakai `is_stage_complete`
+dan `stage_run` yang sama serta tidak menulis lock maupun `config.json` selama
+semua stage lengkap.
 
 Hasil dapat direproduksi karena semua sumber acakan memakai seed tetap:
 seed pencarian split, seed pembuatan fold per repeat, seed penarikan

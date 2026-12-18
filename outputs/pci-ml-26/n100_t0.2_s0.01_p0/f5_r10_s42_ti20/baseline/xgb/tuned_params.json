@@ -1,0 +1,17 @@
+{
+  "model": "xgb",
+  "best_params": {
+    "subsample": 0.6,
+    "reg_lambda": 3,
+    "n_estimators": 300,
+    "min_child_weight": 3,
+    "max_depth": 5,
+    "learning_rate": 0.1,
+    "gamma": 0.3,
+    "colsample_bytree": 0.7
+  },
+  "best_mae": 5.156437009510144,
+  "n_iter": 20,
+  "tuning_folds": "repeat_1",
+  "tuned_at": "2026-12-18 | 07:40:27"
+}

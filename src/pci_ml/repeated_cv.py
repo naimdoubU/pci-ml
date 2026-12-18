@@ -39,10 +39,24 @@ from pci_ml.cv import (
     rank_models_repeated,
     score_prediction,
 )
-from pci_ml.data import METADATA, PCI, ROAD_ID, DataSplit, prepare_data
+from pci_ml.data import (
+    ENGINEERED_FEATURES,
+    FEATURE_SET_CHOICES,
+    FEATURE_SET_ENGINEERED,
+    FEATURE_SET_LABELS,
+    METADATA,
+    PCI,
+    RAW_FEATURES,
+    ROAD_ID,
+    DataSplit,
+    model_feature_names,
+    normalize_feature_set,
+    prepare_data,
+)
 from pci_ml.paths import (
     config_metadata_path,
     cv_root_dir,
+    cv_tag_dir,
     distribution_figure_path,
     make_cv_tag,
     make_split_tag,
@@ -214,6 +228,7 @@ class PipelineConfig:
         seed=42,
         tune_iter=20,
         threads=1,
+        feature_set=FEATURE_SET_ENGINEERED,
     ):
         self.dataset = dataset
         self.n_seed = n_seed
@@ -225,6 +240,7 @@ class PipelineConfig:
         self.seed = seed
         self.tune_iter = tune_iter
         self.threads = threads
+        self.feature_set = normalize_feature_set(feature_set)
 
     @property
     def models(self):
@@ -259,8 +275,16 @@ class PipelineConfig:
         )
 
     @property
+    def model_features(self):
+        return model_feature_names(self.feature_set)
+
+    @property
+    def feature_set_label(self):
+        return FEATURE_SET_LABELS[self.feature_set]
+
+    @property
     def tag(self):
-        return f"{self.split_tag}/{self.cv_tag}"
+        return f"{self.split_tag}/{self.cv_tag}/{self.feature_set}"
 
 
 class ArtifactStatus:
@@ -284,6 +308,12 @@ def write_config_metadata(config):
             "seed": config.seed,
             "tune_iter": config.tune_iter,
             "threads": config.threads,
+            "feature_set": config.feature_set,
+            "feature_set_label": config.feature_set_label,
+            "n_model_features": len(config.model_features),
+            "model_features": config.model_features,
+            "raw_features": list(RAW_FEATURES),
+            "engineered_features": list(ENGINEERED_FEATURES),
             "models": list(config.models),
             "split_tag": config.split_tag,
             "cv_tag": config.cv_tag,
@@ -345,10 +375,10 @@ def load_split_results(config):
 
 
 def ensure_split(config):
-    """Membuat ulang split beserta figur distribusi (menimpa file lama)."""
+    """Membuat ulang split superset kanonik beserta figur distribusi (menimpa file lama)."""
     _FOLDS_CACHE.clear()
     start = time.perf_counter()
-    df, features = prepare_data(config.dataset)
+    df, features = prepare_data(config.dataset, feature_set=FEATURE_SET_ENGINEERED)
     result = DataSplit(df, features, config).run()
 
     train_df, test_df = result["train"], result["test"]
@@ -359,7 +389,24 @@ def ensure_split(config):
         save_path=distribution_figure_path(config),
         show=False,
     )
-    print(f"[split] 80/20 train/test selesai ({time.perf_counter() - start:.1f}s)")
+
+    # Verifikasi kontrak T-26 (split identik yang diharapkan).
+    expected_seed, expected_train, expected_test = 39, 939, 238
+    if int(result["seed"]) != expected_seed:
+        raise RuntimeError(
+            f"Seed split terpilih {result['seed']}, diharapkan {expected_seed} "
+            f"untuk kontrak T-26 ({config.split_tag})."
+        )
+    if len(train_df) != expected_train or len(test_df) != expected_test:
+        raise RuntimeError(
+            f"Ukuran split {len(train_df)}/{len(test_df)} tidak sesuai "
+            f"ekspektasi T-26 {expected_train}/{expected_test}."
+        )
+
+    print(
+        f"[split] 80/20 train/test selesai ({time.perf_counter() - start:.1f}s) | "
+        f"seed={result['seed']} train={len(train_df)} test={len(test_df)}"
+    )
     return result
 
 
@@ -597,6 +644,10 @@ def run_repeated_cv(model, tuned, train_df, features, repeats, config):
         "model": model,
         "name": MODEL_NAMES[model],
         "wins": 0,
+        "feature_set": config.feature_set,
+        "feature_set_label": config.feature_set_label,
+        "n_features": len(features),
+        "features": list(features),
         "protocol": {
             "folds": int(folds_n),
             "repeats": int(repeats_n),
@@ -691,6 +742,25 @@ def fit_final_and_test(
     return summary
 
 
+def _select_model_features(config, split_features, train_df):
+    features = config.model_features
+    missing = [name for name in features if name not in train_df.columns]
+    if missing:
+        raise FileNotFoundError(
+            "Split tidak memiliki fitur yang dibutuhkan untuk skenario "
+            f"'{config.feature_set}': {missing[:5]}. "
+            "Regenerasi split dengan skema baru: uv run pci-ml --feature-set engineered --force"
+        )
+    # Pastikan split adalah superset yang diharapkan.
+    expected_superset = set(model_feature_names(FEATURE_SET_ENGINEERED))
+    if not expected_superset.issubset(set(split_features)):
+        raise FileNotFoundError(
+            "Split lama/stale (bukan superset kanonik T-26). "
+            "Bersihkan artefak lama lalu jalankan: uv run pci-ml --feature-set engineered --force"
+        )
+    return features
+
+
 def run_model_stage(model, config, show_summary=True):
     if model not in MODEL_NAMES:
         raise ValueError(
@@ -698,7 +768,8 @@ def run_model_stage(model, config, show_summary=True):
         )
 
     stage_start = time.perf_counter()
-    train_df, test_df, features, _ = load_split(config)
+    train_df, test_df, split_features, _ = load_split(config)
+    features = _select_model_features(config, split_features, train_df)
     repeats = prepare_repeated_folds(train_df, config)
     tuned = tune_model(
         model, DEFAULT_SEARCH_SPACES[model], train_df, features, repeats, config
@@ -811,7 +882,8 @@ def shap_stage(config):
             if path.exists():
                 path.unlink()
 
-    _, test_df, features, _ = load_split(config)
+    _, test_df, split_features, _ = load_split(config)
+    features = _select_model_features(config, split_features, test_df)
     test_features = test_df[features].to_numpy(dtype="float32")
     test_pci = test_df[PCI].to_numpy(dtype="float32")
     test_road_info = test_df[[ROAD_ID, *METADATA]].reset_index(drop=True)
@@ -849,9 +921,9 @@ def load_shap_results(config, model_key=None):
     """Rekonstruksi hasil SHAP untuk jalur 'sudah lengkap' di notebook."""
     if model_key is None:
         model_key = read_json(repeated_cv_summary_path(config))["winner"]
-    features = read_json(split_dir(config) / "meta.json")["features"]
     paths = shap_artifact_paths(config, model_key)
     shap_meta = read_json(paths["meta"])
+    features = shap_meta.get("feature_names") or config.model_features
     type_ranking = pd.read_csv(paths["type_ranking"])
     engineered = pd.read_csv(paths["engineered_ranking"])
     values_table = pd.read_csv(paths["values"])
@@ -988,7 +1060,8 @@ def _load_stage(stage, config):
 def _invalidate_downstream(stage, config):
     """Buang artefak hilir yang menjadi basi saat sebuah stage dijalankan ulang."""
     if stage == "split":
-        shutil.rmtree(cv_root_dir(config), ignore_errors=True)
+        # Split dipakai bersama; bersihkan seluruh hasil CV untuk semua feature_set.
+        shutil.rmtree(cv_tag_dir(config), ignore_errors=True)
     elif stage in MODEL_ORDER:
         summary = repeated_cv_summary_path(config)
         if summary.exists():
@@ -1056,6 +1129,12 @@ def parse_args(argv=None):
     parser.add_argument("--threads", type=int, default=defaults.threads)
     parser.add_argument("--tune-iter", type=int, default=defaults.tune_iter)
     parser.add_argument(
+        "--feature-set",
+        choices=list(FEATURE_SET_CHOICES),
+        default=defaults.feature_set,
+        help="Skenario fitur: baseline (55 raw) atau engineered (55 raw + 5 fitur ASTM).",
+    )
+    parser.add_argument(
         "--force",
         action="store_true",
         help="Timpa artefak config ini meski sudah lengkap",
@@ -1076,13 +1155,15 @@ def main(argv=None):
         seed=args.seed,
         tune_iter=args.tune_iter,
         threads=args.threads,
+        feature_set=args.feature_set,
     )
 
     out_rel = rel(cv_root_dir(config))
     mode = "force overwrite" if args.force else "check artifacts"
     print(f"Run  : {config.tag} ({mode})")
     print(
-        f"Cfg  : models={','.join(config.models)} | "
+        f"Cfg  : feature_set={config.feature_set} ({len(config.model_features)} fitur) | "
+        f"models={','.join(config.models)} | "
         f"cv={config.folds}x{config.repeats} (stratified-group) | "
         f"tune={config.tune_iter} | threads={config.threads}"
     )

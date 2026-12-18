@@ -9,7 +9,17 @@ PCI, ROAD_ID, AREA = "PCI", "ROAD_ID", "SEGMENT_AREA"
 METADATA = ["ROAD_NAME", "SEGMENT_ID"]
 
 LEVEL_SUFFIXES = {"TOTAL_L": "_L", "TOTAL_M": "_M", "TOTAL_H": "_H"}
+# Fitur agregat (rekayasa) berbasis ASTM D6433: total densitas dan total per severity.
+# BUKAN fitur DV/TDV/CDV.
 ENGINEERED_FEATURES = ["TOTAL_DENSITY", *LEVEL_SUFFIXES]
+
+FEATURE_SET_BASELINE = "baseline"
+FEATURE_SET_ENGINEERED = "engineered"
+FEATURE_SET_CHOICES = (FEATURE_SET_BASELINE, FEATURE_SET_ENGINEERED)
+FEATURE_SET_LABELS = {
+    FEATURE_SET_BASELINE: "Skenario 1 (Baseline — 55 fitur)",
+    FEATURE_SET_ENGINEERED: "Skenario 2 (Rekayasa Fitur Berbasis ASTM — 59 fitur)",
+}
 RAW_FEATURES = [
     "GATOR_CRACK_L", "GATOR_CRACK_M", "GATOR_CRACK_H",
     "BLEEDING_L", "BLEEDING_M", "BLEEDING_H",
@@ -118,11 +128,38 @@ def to_density(df, features):
     return df, features
 
 
-def engineer_features(df, features):
-    # Feature engineering: total densitas dan total densitas per tingkat keparahan (L/M/H), tanpa bobot
+def normalize_feature_set(feature_set):
+    value = str(feature_set).strip().lower()
+    if value not in FEATURE_SET_CHOICES:
+        raise ValueError(
+            f"feature_set tidak dikenal: {feature_set}. Pilihan: {list(FEATURE_SET_CHOICES)}"
+        )
+    return value
+
+
+def model_feature_names(feature_set):
+    feature_set = normalize_feature_set(feature_set)
+    if feature_set == FEATURE_SET_BASELINE:
+        return list(RAW_FEATURES)
+    return [*RAW_FEATURES, *ENGINEERED_FEATURES]
+
+
+def engineer_features(df, features, feature_set=FEATURE_SET_ENGINEERED):
+    """Bangun fitur model.
+
+    - baseline: hanya RAW_FEATURES (densitas ASTM D6433 Pasal 9.1-9.2).
+    - engineered: RAW_FEATURES + agregat ASTM (TOTAL_DENSITY/TOTAL_L/M/H).
+      Tidak memakai DV/TDV/CDV.
+    """
+    feature_set = normalize_feature_set(feature_set)
     df = df.copy()
     density = df[features].astype("float32")
 
+    if feature_set == FEATURE_SET_BASELINE:
+        ordered = [c for c in df.columns if c not in ENGINEERED_FEATURES and c != PCI]
+        return df[ordered + [PCI]], list(features)
+
+    # Agregat densitas (Pasal 9.5.5.1) dan total per severity.
     df["TOTAL_DENSITY"] = density.sum(axis=1).astype("float32")
     for name, suffix in LEVEL_SUFFIXES.items():
         cols = [c for c in features if c.endswith(suffix)]
@@ -135,11 +172,11 @@ def engineer_features(df, features):
     return df, [*features, *ENGINEERED_FEATURES]
 
 
-def prepare_data(filename):
+def prepare_data(filename, feature_set=FEATURE_SET_ENGINEERED):
     df = load_data(filename)
     df, features = clean_data(df)
     df, features = to_density(df, features)
-    df, features = engineer_features(df, features)
+    df, features = engineer_features(df, features, feature_set=feature_set)
     return df, features
 
 
@@ -213,6 +250,9 @@ class DataSplit:
             "seed": int(seed),
             "gap": float(gap),
             "features": self.features,
+            "raw_features": list(RAW_FEATURES),
+            "engineered_features": list(ENGINEERED_FEATURES),
+            "n_features": len(self.features),
             "n_train": len(train_df),
             "n_test": len(test_df),
             "created_at": now_str(),

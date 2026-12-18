@@ -1,0 +1,15 @@
+{
+  "model": "rf",
+  "best_params": {
+    "n_estimators": 300,
+    "min_samples_split": 6,
+    "min_samples_leaf": 1,
+    "max_samples": 0.9,
+    "max_features": 0.2,
+    "max_depth": null
+  },
+  "best_mae": 6.833714939543239,
+  "n_iter": 20,
+  "tuning_folds": "repeat_1",
+  "tuned_at": "2026-12-18 | 07:39:01"
+}

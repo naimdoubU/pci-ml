@@ -1,0 +1,19 @@
+{
+  "model": "ann",
+  "best_params": {
+    "weight_decay": 0.0,
+    "learning_rate": 0.003,
+    "hidden_layers": [
+      128,
+      64,
+      32
+    ],
+    "dropout": 0.1,
+    "batch_size": 64,
+    "activation": "tanh"
+  },
+  "best_mae": 4.5770087328266165,
+  "n_iter": 20,
+  "tuning_folds": "repeat_1",
+  "tuned_at": "2026-12-18 | 07:51:33"
+}

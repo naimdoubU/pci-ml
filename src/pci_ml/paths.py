@@ -2,10 +2,13 @@
 
 Struktur:
     outputs/<dataset_stem>/<split_tag>/split/...
-    outputs/<dataset_stem>/<split_tag>/<cv_tag>/{rf,xgb,ann,shap}/...
+    outputs/<dataset_stem>/<split_tag>/<cv_tag>/<feature_set>/{rf,xgb,ann,shap}/...
+
+Split bersifat superset kanonik (55 raw + 4 fitur rekayasa) dan dipakai bersama.
+Skenario model (`baseline`/`engineered`) memilih subset fitur saat training/CV.
 
 Semua fungsi menerima `config` (PipelineConfig) yang memiliki atribut
-`dataset`, `split_tag`, dan `cv_tag`.
+`dataset`, `split_tag`, `cv_tag`, dan `feature_set`.
 """
 
 import json
@@ -69,8 +72,13 @@ def distribution_figure_path(config):
     return split_dir(config) / "01_distribusi_jenis_kerusakan.png"
 
 
-def cv_root_dir(config):
+def cv_tag_dir(config):
+    """Folder parent untuk satu konfigurasi CV (berisi subfolder per feature_set)."""
     return split_root_dir(config) / config.cv_tag
+
+
+def cv_root_dir(config):
+    return cv_tag_dir(config) / config.feature_set
 
 
 def config_metadata_path(config):
