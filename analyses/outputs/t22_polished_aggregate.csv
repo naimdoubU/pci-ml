@@ -1,0 +1,3 @@
+split,n_rows,n_polish_agg_gt0,pct_polish_agg_gt0,polish_in_total_density_all_rows,total_L_eq_sum_L_suffix_all_rows,total_M_eq_sum_M_suffix_all_rows,total_H_eq_sum_H_suffix_all_rows,polish_agg_has_severity_suffix,polish_contribution_to_total_L,polish_contribution_to_total_M,polish_contribution_to_total_H,max_abs_diff_total_density_vs_rawsum
+train,939,256,27.263,True,True,True,True,False,0.0,0.0,0.0,1.0000000005838672e-07
+test,238,17,7.1429,True,True,True,True,False,0.0,0.0,0.0,9.406706791281749e-08

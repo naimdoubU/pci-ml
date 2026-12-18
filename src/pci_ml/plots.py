@@ -42,7 +42,7 @@ def plot_data_dist(train_df, test_df, features, save_path=None, show=False):
     y = np.arange(len(order))
 
     fig_w = 14 / 2.54
-    fig_h = 19 / 2.54
+    fig_h = 14.5 / 2.54
 
     sns.set_theme(style="whitegrid")
     with plt.rc_context({"hatch.linewidth": 0.6}):
@@ -61,33 +61,33 @@ def plot_data_dist(train_df, test_df, features, save_path=None, show=False):
                     left=left,
                     color=c,
                     edgecolor=edge,
-                    linewidth=0.5,
+                    linewidth=0.45,
                     hatch=hatch,
                     label=lbl if shift < 0 else None,
                 )
                 left = left + df[s].values
 
-        ax.set_ylim(len(order) - 0.4, -0.6)
+        ax.set_ylim(len(order) - 0.5, -0.7)
         ax.set_yticks(
-            y, order, rotation=45, ha="right", va="center", rotation_mode="anchor"
+            y, order, rotation=40, ha="right", va="center", rotation_mode="anchor"
         )
         ax.tick_params(
-            axis="y", labelsize=8.5, length=3.5, width=0.7, color="#666666", pad=3
+            axis="y", labelsize=7.5, length=2.5, width=0.6, color="#666666", pad=2
         )
-        ax.tick_params(axis="x", labelsize=8.5)
+        ax.tick_params(axis="x", labelsize=7.5)
         max_val = max(train.sum(axis=1).max(), test.sum(axis=1).max())
         ax.set_xlim(0, max_val * 1.07)
         ax.set_axisbelow(True)
         ax.grid(axis="y", visible=False)
-        ax.grid(axis="x", linestyle="-", linewidth=0.6, alpha=0.7)
+        ax.grid(axis="x", linestyle="-", linewidth=0.5, alpha=0.7)
 
-        ax.set_xlabel("Jumlah Segmen", fontsize=9.5, fontweight="bold")
-        ax.set_ylabel("Jenis Kerusakan", fontsize=9.5, fontweight="bold")
+        ax.set_xlabel("Jumlah Segmen", fontsize=8.8, fontweight="bold")
+        ax.set_ylabel("Jenis Kerusakan", fontsize=8.8, fontweight="bold")
         ax.set_title(
             "Distribusi Jenis Kerusakan (Train vs Test)",
-            fontsize=11,
+            fontsize=10,
             fontweight="bold",
-            pad=10,
+            pad=6,
         )
 
         ax.legend(
@@ -104,14 +104,17 @@ def plot_data_dist(train_df, test_df, features, save_path=None, show=False):
                     label="Test (Bawah)",
                 ),
             ],
-            fontsize=8.5,
+            fontsize=7.5,
             frameon=True,
             facecolor="white",
             framealpha=0.95,
             edgecolor="#cccccc",
+            borderpad=0.4,
+            labelspacing=0.35,
+            handlelength=1.4,
         )
 
-        fig.tight_layout(pad=0.6)
+        fig.tight_layout(pad=0.35)
 
     _finish_figure(fig, save_path, show)
 
