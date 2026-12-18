@@ -5,10 +5,10 @@ pada dataset `pci-ml-26.xlsx` dengan split identik (seed 39, 939 segmen latih / 
 238 segmen uji / 7 ruas) dan protokol Repeated Stratified Group Cross-Validation yang
 identik (5 fold x 10 repeat, seed 42, `tune_iter=20`).
 
-Artefak:
-- Split (superset kanonik): `outputs/pci-ml-26/n100_t0.2_s0.01_p0/split/`
-- Skenario 1 (baseline, 55 fitur): `outputs/pci-ml-26/n100_t0.2_s0.01_p0/f5_r10_s42_ti20/baseline/`
-- Skenario 2 (engineered, 59 fitur): `outputs/pci-ml-26/n100_t0.2_s0.01_p0/f5_r10_s42_ti20/engineered/`
+Lokasi artefak
+- Split (superset kanonik) `outputs/pci-ml-26/n100_t0.2_s0.01_p0/split/`
+- Skenario 1 (baseline, 55 fitur) `outputs/pci-ml-26/n100_t0.2_s0.01_p0/f5_r10_s42_ti20/baseline/`
+- Skenario 2 (engineered, 59 fitur) `outputs/pci-ml-26/n100_t0.2_s0.01_p0/f5_r10_s42_ti20/engineered/`
 
 ## Distribusi data latih/uji
 
@@ -16,7 +16,7 @@ Artefak:
 
 ## Perbandingan Skenario 1 vs Skenario 2
 
-Aturan pemilihan mengikuti pipeline: rata-rata MAE CV per repeat terendah, dengan 1-SE
+Aturan pemilihan mengikuti pipeline. Rata-rata MAE CV per repeat terendah dipakai sebagai dasar, dengan 1-SE
 rule (`best_mean + SE(best)`), tie-break `rmse_mean`, lalu jumlah repeat menang, lalu
 `MODEL_ORDER` (rf, xgb, ann). Data uji tidak dipakai untuk memilih model.
 
@@ -28,7 +28,7 @@ rule (`best_mean + SE(best)`), tie-break `rmse_mean`, lalu jumlah repeat menang,
 | 2 | XGBoost | 5.4855 ± 0.2126 | 8.7301 | 0.8677 | 4/10 | 5.3157 | 8.0857 | 0.8926 |
 | 3 | RF | 6.8496 ± 0.1126 | 10.6452 | 0.8039 | 0/10 | 5.3733 | 9.2640 | 0.8590 |
 
-Pemenang (1-SE): **ANN** (`SE=0.105446`, `band=5.403343`, tie-break tidak dipakai).
+Pemenang (1-SE) adalah **ANN** (`SE=0.105446`, `band=5.403343`, tie-break tidak dipakai).
 XGBoost berada di luar batas 1-SE (5.4855 > 5.4033).
 
 #### Visualisasi Skenario 1 (Baseline)
@@ -57,7 +57,7 @@ XGBoost berada di luar batas 1-SE (5.4855 > 5.4033).
 
 ### Skenario 2: Rekayasa Fitur Berbasis ASTM (59 fitur)
 
-Fitur: 55 raw + `TOTAL_DENSITY`, `TOTAL_L`, `TOTAL_M`, `TOTAL_H` (Pasal 9.5.5.1).
+Fitur yang digunakan adalah 55 raw + `TOTAL_DENSITY`, `TOTAL_L`, `TOTAL_M`, `TOTAL_H` (Pasal 9.5.5.1).
 Tanpa fitur DV/TDV/CDV.
 
 | Peringkat | Model | CV MAE mean ± SD | CV RMSE mean | CV R² mean | Menang | Test MAE | Test RMSE | Test R² |
@@ -66,7 +66,7 @@ Tanpa fitur DV/TDV/CDV.
 | 2 | ANN | 5.0839 ± 0.4109 | 8.6329 | 0.8708 | 0/10 | 3.1050 | 4.9972 | 0.9590 |
 | 3 | RF | 5.9415 ± 0.1242 | 9.1197 | 0.8561 | 0/10 | 3.9522 | 6.2124 | 0.9366 |
 
-Pemenang (1-SE): **XGBoost** (`SE=0.056826`, `band=4.414019`, tie-break tidak dipakai).
+Pemenang (1-SE) adalah **XGBoost** (`SE=0.056826`, `band=4.414019`, tie-break tidak dipakai).
 ANN berada di luar batas 1-SE (5.0839 > 4.4140).
 
 #### Visualisasi Skenario 2 (Engineered)
@@ -95,26 +95,20 @@ ANN berada di luar batas 1-SE (5.0839 > 4.4140).
 
 ## Kesimpulan perbandingan
 
-- Skenario 2 (rekayasa fitur ASTM) mengungguli Skenario 1 pada semua model berdasarkan CV MAE mean:
+- Skenario 2 (rekayasa fitur ASTM) mengungguli Skenario 1 pada semua model berdasarkan CV MAE mean.
   - RF: 6.8496 -> 5.9415 (membaik 0.9081 poin PCI)
   - XGBoost: 5.4855 -> 4.3572 (membaik 1.1283 poin PCI)
   - ANN: 5.2979 -> 5.0839 (membaik 0.2140 poin PCI)
 - Pemenang berubah dari ANN (baseline) menjadi XGBoost (engineered).
-- Model terbaik keseluruhan (skenario terpilih): **XGBoost engineered (59 fitur)**,
+- Model terbaik keseluruhan (skenario terpilih) adalah **XGBoost engineered (59 fitur)**,
   CV MAE 4.3572 ± 0.1797, Test MAE 2.8555, RMSE 4.9084, R² 0.9604.
-- Fold CV identik antar skenario (hash `folds.csv` sama); split identik (seed 39).
+- Fold CV identik antar skenario (hash `folds.csv` sama). Split identik (seed 39).
 
-## Diagnostik POLISH_AGG
+## Diagnostik segmen uji dengan error absolut > 5 (model terbaik XGBoost engineered)
 
-- Segmen dengan `POLISH_AGG > 0`: train 256/939, test 17/238, total 273/1177.
-- `POLISH_AGG` termasuk dalam `TOTAL_DENSITY`.
-- `POLISH_AGG` tidak masuk `TOTAL_L/TOTAL_M/TOTAL_H` (tidak memiliki suffix severity).
+Jumlah segmen dengan error absolut > 5 adalah **48 dari 238** segmen uji. Residual dihitung sebagai aktual dikurangi prediksi. Error absolut adalah nilai mutlak residual.
 
-## Diagnostik segmen uji dengan |error| > 5 (model terbaik: XGBoost engineered)
-
-Jumlah: **48/238** segmen uji. (Residual = aktual - prediksi; error absolut = |residual|)
-
-| ROAD_NAME | SEGMENT_ID | PCI aktual | Prediksi | Residual | |Error| | Fitur/kerusakan utama (top density) | Tipe kerusakan aktif | N aktif | Train dgn set tipe persis sama |
+| ROAD_NAME | SEGMENT_ID | PCI aktual | Prediksi | Residual | Error absolut | Fitur utama (top densitas) | Tipe kerusakan aktif | N aktif | Train dengan set tipe sama |
 |---|---:|---:|---:|---:|---:|---|---|---:|---:|
 | Puri Gading | S006 | 0.00 | 33.22 | -33.22 | 33.22 | DEPRESSION_H 0.055, LT_CRACK_M 0.04, RAVELING_M 0.031, GATOR_M 0.028, PATCHING_M 0.019 | BLOCK_CRACK,DEPRESSION,GATOR_CRACK,LT_CRACK,PATCHING,POTHOLES,RAVELING,SWELL | 10 | 0 |
 | Puri Gading | S012 | 9.91 | 26.77 | -16.86 | 16.86 | RAVELING_H 0.297, PATCHING_H 0.263, PATCHING_M 0.050, RAVELING_M 0.021 | LT_CRACK,PATCHING,POTHOLES,RAVELING | 6 | 0 |
@@ -165,13 +159,13 @@ Jumlah: **48/238** segmen uji. (Residual = aktual - prediksi; error absolut = |r
 | Puri Gading | S003 | 73.47 | 68.36 | 5.11 | 5.11 | RAVELING_M 0.034, LT_CRACK_L 0.012, GATOR_M 0.009 | EDGE_CRACK,GATOR_CRACK,LT_CRACK,POTHOLES,RAVELING,SWELL | 7 | 0 |
 | Gerung Lembar | S005 | 52.93 | 47.84 | 5.09 | 5.09 | RAVELING_L 0.051, POTHOLES_H 0.006, GATOR_H 0.005 | GATOR_CRACK,LT_CRACK,POTHOLES,RAVELING | 4 | 0 |
 
-Pola: error terbesar terkonsentrasi pada segmen dengan kombinasi tipe kerusakan campuran yang tidak punya padanan tipe persis di data latih (banyak kasus Puri Gading/Argodadi/Goa Selarong dengan kombinasi campuran). Sebagian kasus Kapten Haryadi/Batusangkar memiliki pola tipe yang umum di train (50 baris) tetapi densitas/komposisi severity-nya tetap menghasilkan deviasi sedang.
+**Interpretasi pola error.** Error terbesar banyak muncul pada segmen dengan kombinasi tipe kerusakan campuran. Pada banyak segmen tersebut, pola gabungan tipe kerusakan tidak memiliki padanan yang persis sama di data latih, sehingga model sulit memperkirakan nilai PCI dengan tepat. Contohnya Puri Gading S006 memiliki 10 tipe kerusakan aktif dengan PCI aktual 0.00 tetapi diprediksi 33.22. Sebaliknya, beberapa segmen pada ruas Kapten Haryadi memiliki pola tipe yang sering muncul di data latih (50 baris), tetapi nilai densitas dan komposisi tingkat keparahannya berbeda dari pola latih yang umum. Pada kondisi ini model cenderung menghasilkan prediksi mendekati pola rata-rata yang dipelajari, sehingga error moderat tetap muncul.
 
-## Diagnostik PATCHING vs GATOR_CRACK/POTHOLES dan SHAP
+## Diagnostik PATCHING dibanding GATOR_CRACK/POTHOLES dan SHAP
 
-Sumber: `split/train.csv`, `split/test.csv`, `.../engineered/shap/shap_distress_type_ranking.csv` (pemenang XGBoost).
+Sumber data berasal dari `split/train.csv`, `split/test.csv`, dan `.../engineered/shap/shap_distress_type_ranking.csv` (pemenang XGBoost).
 
-| Distress (severity) | Train hadir | Test hadir | Mean density train (hadir) | Max density train | Mean density test (hadir) | Max density test |
+| Tipe kerusakan (tingkat keparahan) | Hadir di train | Hadir di test | Rata-rata densitas train (hanya segmen hadir) | Densitas maksimum train | Rata-rata densitas test (hanya segmen hadir) | Densitas maksimum test |
 |---|---:|---:|---:|---:|---:|---:|
 | PATCHING_L | 278 (29.61%) | 50 (21.01%) | 0.081265 | 0.500000 | 0.093548 | 0.346333 |
 | PATCHING_M | 235 (25.03%) | 53 (22.27%) | 0.062785 | 0.500000 | 0.023496 | 0.350555 |
@@ -183,6 +177,6 @@ Sumber: `split/train.csv`, `split/test.csv`, `.../engineered/shap/shap_distress_
 | POTHOLES_M | 146 (15.55%) | 47 (19.75%) | 0.006851 | 0.114286 | 0.001719 | 0.008460 |
 | POTHOLES_H | 107 (11.40%) | 24 (10.08%) | 0.041655 | 0.433943 | 0.009224 | 0.058200 |
 
-Kontribusi SHAP (XGBoost engineered, test): GATOR_CRACK rank 1 (mean |SHAP| 4.1827, 49.65%, negatif), POTHOLES rank 2 (2.3759, 28.20%, negatif), RUTTING rank 3, LT_CRACK rank 4, **PATCHING rank 5** (0.2936, 3.48%, arah positif).
+Hasil SHAP pada model XGBoost engineered menunjukkan GATOR_CRACK sebagai peringkat 1 (mean |SHAP| 4.1827, kontribusi 49.65%), POTHOLES peringkat 2 (2.3759, 28.20%), dan PATCHING peringkat 5 (0.2936, 3.48%).
 
-Interpretasi: PATCHING cukup sering muncul (mirip frekuensi GATOR_CRACK), tetapi kontribusi SHAP agregatnya jauh lebih kecil daripada GATOR_CRACK/POTHOLES; arah positif menandakan asosiasi dengan prediksi PCI lebih tinggi relatif baseline pada data ini (bukan bukti kausal "menambah PCI"), sehingga wajar SHAP-nya tidak dominan negatif seperti kerusakan struktural.
+**Interpretasi.** PATCHING memang sering muncul pada data, dengan frekuensi yang sebanding dengan GATOR_CRACK. Namun kontribusi SHAP PATCHING jauh lebih kecil. Artinya, keberadaan PATCHING tidak memberi perubahan prediksi PCI sebesar GATOR_CRACK atau POTHOLES. Secara teknik sipil, hal ini masuk akal karena PATCHING adalah perbaikan lokal, sedangkan GATOR_CRACK dan POTHOLES lebih mencerminkan kerusakan struktural yang menurunkan kondisi perkerasan. Nilai SHAP di sini menunjukkan hubungan pola data pada model, bukan hubungan sebab akibat langsung.
