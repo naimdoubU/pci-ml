@@ -12,8 +12,10 @@ def make_xgb(params, seed, n_jobs=None):
 
 
 # Hyperparameter tuning xgb
-def best_xgb_candidate(candidates, features, target, seed, cv):
-    return best_sklearn_candidate(make_xgb, candidates, features, target, seed, cv)
+def best_xgb_candidate(candidates, features, target, seed, cv, on_progress=None):
+    return best_sklearn_candidate(
+        make_xgb, candidates, features, target, seed, cv, on_progress=on_progress
+    )
 
 
 # Save dan load model xgb

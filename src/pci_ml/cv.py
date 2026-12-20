@@ -38,10 +38,14 @@ def mean_fold_mae(actual, predicted, folds):
     )
 
 
-def best_sklearn_candidate(make_estimator, candidates, features, target, seed, cv):
+def best_sklearn_candidate(
+    make_estimator, candidates, features, target, seed, cv, on_progress=None
+):
     best_mae, best_params, best_oof = float("inf"), None, None
 
-    for params in candidates:
+    for i, params in enumerate(candidates, 1):
+        if on_progress:
+            on_progress(i)
         estimator = make_estimator(params, seed)
         oof = np.clip(
             cross_val_predict(estimator, features, target, cv=cv, n_jobs=-1), 0.0, 100.0

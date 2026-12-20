@@ -25,3 +25,6 @@ Thumbs.db
 
 # Lock pipeline
 .pipeline.lock
+
+# Side analyses (one-off, not pipeline artifacts)
+analyses/

@@ -169,13 +169,13 @@ def repeated_cv_selection_summary(ranked, se, band, tie_break):
     )
 
 
-def show_model_stage(summary, explanations, root_dir):
+def show_model_stage(summary, explanations, root_dir, cached=False):
     """Tampilkan ringkasan lengkap satu stage model di notebook."""
-    folds_done = len(summary["repeats"]) * summary["protocol"]["folds"]
+    protocol = summary["protocol"]
+    cache_note = " (cached)" if cached else ""
     print(
-        f"{summary['name']} | status complete | "
-        f"{len(summary['repeats'])}/{summary['protocol']['repeats']} repeat | "
-        f"{folds_done} fold"
+        f"{summary['name']} CV {protocol['repeats']}/{protocol['repeats']} repeat "
+        f"{protocol['folds']}/{protocol['folds']} fold{cache_note}"
     )
     display(Markdown(repeated_cv_metric_line(summary)))
     display(HTML(param_table(summary["params"], summary["search_space"], explanations)))

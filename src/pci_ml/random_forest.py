@@ -13,8 +13,10 @@ def make_rf(params, seed, n_jobs=None):
 
 
 # Hyperparameter tuning rf
-def best_rf_candidate(candidates, features, target, seed, cv):
-    return best_sklearn_candidate(make_rf, candidates, features, target, seed, cv)
+def best_rf_candidate(candidates, features, target, seed, cv, on_progress=None):
+    return best_sklearn_candidate(
+        make_rf, candidates, features, target, seed, cv, on_progress=on_progress
+    )
 
 
 # Save dan load model rf

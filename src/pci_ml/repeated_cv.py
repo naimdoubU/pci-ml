@@ -130,15 +130,21 @@ STAGE_ORDER = ("split", *MODEL_ORDER, "compare", "shap")
 _FOLDS_CACHE = {}
 
 
-def _tune_rf(candidates, features, target, groups, seed, tuning_folds):
-    return best_rf_candidate(candidates, features, target, seed, tuning_folds)
+def _tune_rf(candidates, features, target, groups, seed, tuning_folds, on_progress=None):
+    return best_rf_candidate(
+        candidates, features, target, seed, tuning_folds, on_progress=on_progress
+    )
 
 
-def _tune_xgb(candidates, features, target, groups, seed, tuning_folds):
-    return best_xgb_candidate(candidates, features, target, seed, tuning_folds)
+def _tune_xgb(
+    candidates, features, target, groups, seed, tuning_folds, on_progress=None
+):
+    return best_xgb_candidate(
+        candidates, features, target, seed, tuning_folds, on_progress=on_progress
+    )
 
 
-def _tune_ann(candidates, features, target, groups, seed, tuning_folds):
+def _tune_ann(candidates, features, target, groups, seed, tuning_folds, on_progress=None):
     return best_ann_candidate(
         candidates,
         features,
@@ -148,6 +154,7 @@ def _tune_ann(candidates, features, target, groups, seed, tuning_folds):
         epochs=ANN_EPOCHS,
         patience=ANN_PATIENCE,
         groups=groups,
+        on_progress=on_progress,
     )
 
 
@@ -368,12 +375,14 @@ def tune_model(model, search_space, train_df, features, repeats, config):
         raise ValueError(f"Model tidak dikenal: {model}")
     torch.set_num_threads(1)
 
-    tag_prefix = f"[{model}]".ljust(7)
-    print(
-        f"\r\033[K{tag_prefix} tuning {config.tune_iter} kandidat...",
-        end="",
-        flush=True,
-    )
+    def report_progress(i):
+        print(
+            f"\r\033[K{MODEL_NAMES[model]} tuning {i}/{config.tune_iter} kandidat",
+            end="",
+            flush=True,
+        )
+
+    report_progress(0)
 
     train_features = train_df[features].to_numpy(dtype=float)
     train_pci = train_df[PCI].to_numpy(dtype=float)
@@ -396,6 +405,7 @@ def tune_model(model, search_space, train_df, features, repeats, config):
         train_roads,
         config.seed,
         tuning_folds,
+        on_progress=report_progress,
     )
 
     tuned = {
@@ -492,8 +502,8 @@ def run_repeated_cv(model, tuned, train_df, features, repeats, config):
 
     torch.set_num_threads(1)
     folds_n, repeats_n = config.folds, config.repeats
-    seed, tune_iter, threads = config.seed, config.tune_iter, config.threads
-    tag_prefix = f"[{model}]".ljust(7)
+    seed, threads = config.seed, config.threads
+    model_name = MODEL_NAMES[model]
 
     summary_path = repeated_cv_model_summary_path(model, config)
     figure_mae = model_figure_path(FIGURE_NAMES[model]["mae"], model, config)
@@ -551,13 +561,9 @@ def run_repeated_cv(model, tuned, train_df, features, repeats, config):
             )
             fold_frames.append(fold_frame)
 
-            metrics_fold = score_prediction(train_pci[valid_idx], predicted)
-            step = (repeat - 1) * folds_n + fold
-            total_steps = repeats_n * folds_n
             print(
-                f"\r\033[K{tag_prefix} tuning {tune_iter} kandidat -> "
-                f"CV [{step}/{total_steps}] rep {repeat:02d}/{repeats_n} fold {fold}/{folds_n} | "
-                f"last MAE {metrics_fold['mae']:.3f}",
+                f"\r\033[K{model_name} CV {repeat}/{repeats_n} repeat "
+                f"{fold}/{folds_n} fold",
                 end="",
                 flush=True,
             )
@@ -646,7 +652,7 @@ def fit_final_and_test(
     if stage_start is None:
         stage_start = time.perf_counter()
 
-    tag_prefix = f"[{model}]".ljust(7)
+    model_name = MODEL_NAMES[model]
     summary_path = repeated_cv_model_summary_path(model, config)
     final_model = model_path(model, config)
 
@@ -682,7 +688,7 @@ def fit_final_and_test(
     aggregate = summary["aggregate"]
     if show_summary:
         print(
-            f"\r\033[K{tag_prefix} CV MAE {aggregate['mae_mean']:.3f} ± {aggregate['mae_sd']:.3f} | "
+            f"\r\033[K{model_name} CV MAE {aggregate['mae_mean']:.3f} ± {aggregate['mae_sd']:.3f} | "
             f"Test MAE {test_score['mae']:.3f} | RMSE {test_score['rmse']:.3f} | "
             f"R2 {test_score['r2']:.3f} ({elapsed:.1f}s)"
         )

@@ -162,14 +162,24 @@ def fit_ann(
 
 # Hyperparameter tuning ann
 def best_ann_candidate(
-    candidates, features, target, seed, cv, epochs=200, patience=15, groups=None
+    candidates,
+    features,
+    target,
+    seed,
+    cv,
+    epochs=200,
+    patience=15,
+    groups=None,
+    on_progress=None,
 ):
     features = np.asarray(features)
     target = np.asarray(target)
     groups = None if groups is None else np.asarray(groups)
     best_mae, best_params, best_oof = float("inf"), None, None
 
-    for params in candidates:
+    for i, params in enumerate(candidates, 1):
+        if on_progress:
+            on_progress(i)
         oof = np.zeros(len(target), dtype="float32")
 
         for train_idx, valid_idx in cv:
