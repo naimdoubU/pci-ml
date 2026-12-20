@@ -182,8 +182,8 @@ def show_model_stage(summary, explanations, root_dir, cached=False):
 
     figure_mae = root_dir / summary["artifacts"]["figure_mae"]
     figure_oof = root_dir / summary["artifacts"]["figure_oof"]
-    print(f"Artefak      : {summary['artifacts']['summary']}")
-    print(f"Gambar MAE   : {summary['artifacts']['figure_mae']}")
-    print(f"Gambar OOF   : {summary['artifacts']['figure_oof']}")
+    print(f"Artefak: {summary['artifacts']['summary']}")
+    print(f"Gambar MAE: {summary['artifacts']['figure_mae']}")
+    print(f"Gambar OOF: {summary['artifacts']['figure_oof']}")
     display(Image(filename=str(figure_mae), width=650))
     display(Image(filename=str(figure_oof), width=600))

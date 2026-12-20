@@ -693,7 +693,8 @@ def fit_final_and_test(
             f"R2 {test_score['r2']:.3f} ({elapsed:.1f}s)"
         )
     else:
-        print(flush=True)
+        # Hapus frame progres terakhir supaya baris status akhir tidak ganda.
+        print("\r\033[K", end="", flush=True)
     return summary
 
 

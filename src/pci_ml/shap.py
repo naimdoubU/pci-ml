@@ -270,15 +270,14 @@ def show_shap_tables(type_ranking, engineered):
             row.distress_type,
             f"{row.mean_abs_shap:.4f}",
             f"{row.share_of_total_contribution:.2%}",
-            row.direction,
         ]
         for row in type_ranking.itertuples()
     ]
     _display_table(
         "Kontribusi 19 jenis kerusakan",
-        ["Peringkat", "Jenis Kerusakan", "Mean |SHAP|", "Kontribusi", "Arah"],
+        ["Peringkat", "Jenis Kerusakan", "Mean |SHAP|", "Kontribusi"],
         rows,
-        ["center", "left", "center", "center", "left"],
+        ["center", "left", "center", "center"],
     )
 
     rows = [
@@ -287,15 +286,14 @@ def show_shap_tables(type_ranking, engineered):
             row.feature,
             f"{row.mean_abs_shap:.4f}",
             f"{row.share_of_all_features:.2%}",
-            row.direction,
         ]
         for row in engineered.itertuples()
     ]
     _display_table(
         "Fitur agregat hasil rekayasa (dilaporkan terpisah)",
-        ["Peringkat", "Fitur", "Mean |SHAP|", "Kontribusi", "Arah"],
+        ["Peringkat", "Fitur", "Mean |SHAP|", "Kontribusi"],
         rows,
-        ["center", "left", "center", "center", "left"],
+        ["center", "left", "center", "center"],
     )
 
 
