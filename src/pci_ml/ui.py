@@ -1,7 +1,7 @@
 import html
 
 import pandas as pd
-from IPython.display import HTML, Image, Markdown, display
+from IPython.display import HTML, Image, display
 
 TABLE_STYLE = (
     "font-size: 10px; border-collapse: collapse; width: 100%; table-layout: fixed;"
@@ -150,22 +150,14 @@ def repeated_cv_comparison_table(ranked):
     )
 
 
-def repeated_cv_selection_summary(ranked, se, band, tie_break):
-    best_key, best_summary = ranked[0]
-    best_name = best_summary["name"]
+def repeated_cv_selection_summary(ranked):
+    _, best_summary = ranked[0]
     best_agg = best_summary["aggregate"]
     repeats = best_summary["protocol"]["repeats"]
-    margin = 0.0
-    if len(ranked) > 1:
-        margin = ranked[1][1]["aggregate"]["mae_mean"] - best_agg["mae_mean"]
-
-    tie_text = "tie-break dipakai" if tie_break else "tidak ada tie-break"
     return (
-        f"**Model terbaik: {best_name}** | CV MAE "
-        f"{best_agg['mae_mean']:.2f} ± "
-        f"{best_agg['mae_sd']:.2f}\n\n"
-        f"1-SE band {band:.2f} | menang {int(best_agg['wins'])}/{repeats} repeat | "
-        f"{tie_text}. Selisih CV MAE terhadap peringkat kedua: {margin:.2f}."
+        f"Model terbaik: {best_summary['name']} | CV MAE "
+        f"{best_agg['mae_mean']:.2f} ± {best_agg['mae_sd']:.2f} | "
+        f"menang {int(best_agg['wins'])}/{repeats} repeat"
     )
 
 
@@ -177,7 +169,7 @@ def show_model_stage(summary, explanations, root_dir, cached=False):
         f"{summary['name']} CV {protocol['repeats']}/{protocol['repeats']} repeat "
         f"{protocol['folds']}/{protocol['folds']} fold{cache_note}"
     )
-    display(Markdown(repeated_cv_metric_line(summary)))
+    print(repeated_cv_metric_line(summary))
     display(HTML(param_table(summary["params"], summary["search_space"], explanations)))
 
     figure_mae = root_dir / summary["artifacts"]["figure_mae"]

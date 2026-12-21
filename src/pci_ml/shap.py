@@ -8,7 +8,7 @@ import torch
 
 warnings.filterwarnings("ignore", message="IProgress not found.*")
 import shap
-from IPython.display import HTML, Markdown, display
+from IPython.display import HTML, display
 
 from pci_ml.ann import load_ann, predict_ann
 from pci_ml.data import ENGINEERED_FEATURES, LEVEL_SUFFIXES
@@ -253,13 +253,10 @@ def _display_table(title, headers, rows, aligns):
 
 
 def show_shap_summary(result):
-    display(
-        Markdown(
-            f"**Model:** {result['model']} | "
-            f"**Explainer:** {result['explainer']} | "
-            f"**Baseline tanpa kerusakan:** {result['baseline_pci']:.2f} PCI | "
-            f"**Sampel test:** {len(result['values'])} baris"
-        )
+    print(f"Model: {result['model']} | Explainer: {result['explainer']}")
+    print(
+        f"Baseline tanpa kerusakan: {result['baseline_pci']:.2f} PCI | "
+        f"Sampel test: {len(result['values'])} baris"
     )
 
 
