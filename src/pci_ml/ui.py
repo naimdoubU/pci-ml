@@ -1,7 +1,9 @@
+import base64
 import html
+from pathlib import Path
 
 import pandas as pd
-from IPython.display import HTML, Image, display
+from IPython.display import HTML, display
 
 TABLE_STYLE = (
     "font-size: 10px; border-collapse: collapse; width: 100%; table-layout: fixed;"
@@ -161,6 +163,22 @@ def repeated_cv_selection_summary(ranked):
     )
 
 
+def _display_figure_pair(figure_mae, figure_oof, height=340):
+    """Tampilkan dua plot bersampingan dengan tinggi yang sama."""
+    images = "".join(
+        f'<img src="data:image/png;base64,'
+        f'{base64.b64encode(Path(path).read_bytes()).decode("ascii")}" '
+        f'style="height: {height}px; width: auto; object-fit: contain;">'
+        for path in (figure_mae, figure_oof)
+    )
+    display(
+        HTML(
+            f'<div style="display: flex; gap: 8px; align-items: flex-start;">'
+            f"{images}</div>"
+        )
+    )
+
+
 def show_model_stage(summary, explanations, root_dir, cached=False):
     """Tampilkan ringkasan lengkap satu stage model di notebook."""
     protocol = summary["protocol"]
@@ -177,5 +195,4 @@ def show_model_stage(summary, explanations, root_dir, cached=False):
     print(f"Artefak: {summary['artifacts']['summary']}")
     print(f"Gambar MAE: {summary['artifacts']['figure_mae']}")
     print(f"Gambar OOF: {summary['artifacts']['figure_oof']}")
-    display(Image(filename=str(figure_mae), width=650))
-    display(Image(filename=str(figure_oof), width=600))
+    _display_figure_pair(figure_mae, figure_oof)
