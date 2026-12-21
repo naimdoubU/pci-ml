@@ -26,5 +26,6 @@ Thumbs.db
 # Lock pipeline
 .pipeline.lock
 
-# Side analyses (one-off, not pipeline artifacts)
+# file dev
 analyses/
+catatan/
