@@ -101,21 +101,27 @@ yang dijumlahkan.
 
 ### 6. Penentuan q
 
-Nilai q adalah banyaknya DV yang lebih besar dari 2, dibatasi pada
-rentang kurva koreksi q = 1 sampai 7:
+Nilai q adalah banyaknya DV yang lebih besar dari 2:
 
 $$
-q = \min\Big(7,\ \max\big(1,\ n(\text{DV} > 2{,}0)\big)\Big)
+q = n(\text{DV} > 2{,}0)
 $$
+
+Kurva koreksi yang tersedia untuk q = 1 sampai 7. Apabila q < 1, nilai TDV
+langsung dipakai sebagai CDV. Apabila q > 7, nilai CDV ditetapkan 100
+(sehingga PCI = 0). Untuk 1 ≤ q ≤ 7, CDV dicari dari kurva koreksi
+berdasarkan pasangan (TDV, q), kecuali bila TDV > 200 maka CDV juga
+ditetapkan 100.
 
 ### 7. Corrected Deduct Value (CDV) dan Iterasi
 
 Apabila tidak ada DV atau hanya satu DV yang lebih besar dari 2, nilai
-TDV langsung dipakai sebagai CDV. Pada kasus lain, CDV dicari dari kurva
-koreksi berdasarkan pasangan (TDV, q), kemudian DV terkecil yang masih
-lebih besar dari 2,0 diturunkan menjadi 2,0 dan TDV, q, serta CDV dihitung
-ulang. Langkah tersebut diulangi hingga q = 1, dan CDV terbesar dari
-seluruh iterasi ditetapkan sebagai CDV maksimum.
+TDV langsung dipakai sebagai CDV. Untuk kasus lain dengan 1 ≤ q ≤ 7 dan
+TDV ≤ 200, CDV dicari dari kurva koreksi berdasarkan pasangan (TDV, q),
+kemudian DV terkecil yang masih lebih besar dari 2,0 diturunkan menjadi
+2,0 dan TDV, q, serta CDV dihitung ulang. Langkah tersebut diulangi hingga
+q = 1, dan CDV terbesar dari seluruh iterasi ditetapkan sebagai CDV
+maksimum.
 
 ### 8. Nilai PCI dan Kategori Kondisi
 
@@ -133,13 +139,13 @@ jumlah segmen pada masing-masing kategori untuk dataset saat ini:
 
 | Rentang PCI | Kategori | Jumlah segmen |
 |:---:|---|:---:|
-| 0-10 | $\color{#808080}{\blacksquare}$ Failed | 31 |
-| 11-25 | $\color{#800000}{\blacksquare}$ Serious | 41 |
-| 26-40 | $\color{#C00000}{\blacksquare}$ Very Poor | 110 |
-| 41-55 | $\color{#FF0000}{\blacksquare}$ Poor | 215 |
-| 56-70 | $\color{#FFFF00}{\blacksquare}$ Fair | 242 |
-| 71-85 | $\color{#92D050}{\blacksquare}$ Satisfactory | 253 |
-| 86-100 | $\color{#00B050}{\blacksquare}$ Good | 285 |
+| 0 ≤ PCI < 11 | $\color{#808080}{\blacksquare}$ Failed | 32 |
+| 11 ≤ PCI < 26 | $\color{#800000}{\blacksquare}$ Serious | 44 |
+| 26 ≤ PCI < 41 | $\color{#C00000}{\blacksquare}$ Very Poor | 118 |
+| 41 ≤ PCI < 56 | $\color{#FF0000}{\blacksquare}$ Poor | 217 |
+| 56 ≤ PCI < 71 | $\color{#FFFF00}{\blacksquare}$ Fair | 240 |
+| 71 ≤ PCI < 86 | $\color{#92D050}{\blacksquare}$ Satisfactory | 253 |
+| 86 ≤ PCI ≤ 100 | $\color{#00B050}{\blacksquare}$ Good | 273 |
 
 </div>
 
@@ -160,7 +166,7 @@ skema berikut.
 | ROAD_ID | Teks | - | Pengenal ruas jalan, R001 sampai R034 |
 | SEGMENT_ID | Teks | - | Pengenal segmen di dalam ruas |
 | SEGMENT_AREA | Numerik (float) | m² | Luas segmen, observasi berkisar 129,8 sampai 2.250 |
-| 55 kolom kerusakan | Numerik (float) | Kuantitas mentah | Kuantitas tiap jenis dan tingkat keparahan kerusakan; satuan mengikuti jenis kerusakan (luas, panjang, atau jumlah) |
+| 55 kolom kerusakan | Numerik (float) | Sesuai jenis | Kuantitas tiap jenis dan tingkat keparahan kerusakan; satuan mengikuti jenis kerusakan: luas (m²), panjang (m), atau jumlah lubang (POTHOLES) |
 | PCI | Numerik (float) | Skor 0-100 | Variabel target hasil perhitungan ASTM D6433 |
 
 </div>

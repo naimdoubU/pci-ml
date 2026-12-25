@@ -112,3 +112,6 @@ Seluruh artefak berada di bawah `outputs/<nama dataset>/<split_tag>/<cv_tag>/`:
   persiapan data sampai interpretasi SHAP, katalog artefak, dan perilaku CLI.
 - [Ringkasan Hasil Pipeline](docs/results.md): tabel metrik ketiga model,
   grafik Repeated CV, pemilihan model terbaik, dan penemuan utama SHAP.
+- [Spesifikasi Model](docs/model-specifications.md): spesifikasi umum
+  RF, XGBoost, dan ANN, ruang pencarian, kandidat yang dievaluasi, dan
+  konfigurasi terpilih pada run bawaan.

@@ -76,9 +76,9 @@ Tujuan tahap ini mencari kombinasi hyperparameter terbaik untuk
 masing-masing model: Random Forest (RF), XGBoost, dan Artificial Neural
 Network (ANN). Sebanyak 20 kandidat diambil secara acak dari ruang pencarian
 tiap model memakai ParameterSampler dengan seed tetap. Setiap kandidat
-dievaluasi memakai fold pertama dari protokol Repeated Stratified Group
-Cross-Validation, dan kandidat terbaik adalah yang memberikan rata-rata MAE
-per fold terendah.
+dievaluasi memakai kelima fold pada pengulangan pertama dari protokol
+Repeated Stratified Group Cross-Validation, dan kandidat terbaik adalah
+yang memberikan rata-rata MAE per fold terendah.
 
 Hasil tahap ini adalah berkas
 `rf/tuned_params.json`,
