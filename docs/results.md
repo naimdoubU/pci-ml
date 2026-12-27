@@ -82,9 +82,11 @@ keunggulan XGBoost tidak bergantung pada satu pembagian fold tertentu.
 ## Analisis SHAP
 
 Analisis SHAP diterapkan pada model terpilih (XGBoost) terhadap 238
-segmen data uji menggunakan TreeExplainer, dengan baseline berupa segmen
-tanpa kerusakan yang menghasilkan prediksi 100.20 poin PCI. Kontribusi
-terbesar per jenis kerusakan adalah sebagai berikut.
+segmen data uji menggunakan TreeExplainer. Prediksi model untuk masukan
+tanpa kerusakan adalah 100.00 poin PCI setelah pembatasan ke rentang
+0–100. Nilai dasar TreeExplainer sebesar 100.20 poin PCI merujuk pada
+keluaran model sebelum pembatasan, bukan prediksi untuk segmen tanpa
+kerusakan. Kontribusi terbesar per jenis kerusakan adalah sebagai berikut.
 
 <div align="center">
 
@@ -100,9 +102,11 @@ terbesar per jenis kerusakan adalah sebagai berikut.
 
 Dua jenis kerusakan pertama, GATOR_CRACK dan POTHOLES, menyumbangkan
 80.6% dari total kontribusi yang diatribusikan per jenis kerusakan.
-Ketiga jenis berikutnya masing-masing berada jauh di bawahnya, pada
-kisaran 3% sampai 5%. Di luar lima besar, jenis berikutnya
-adalah EDGE_CRACK, RAVELING, dan POLISH_AGG.
+Pangsa 80.6% (pada angka asal, 50.84% + 29.75% = 80.59%) adalah pangsa
+pemeringkatan mean absolute SHAP, bukan penurunan fisik perkerasan maupun
+bukti kausalitas. Ketiga jenis berikutnya masing-masing berada jauh di
+bawahnya, pada kisaran 3% sampai 5%. Di luar lima besar, jenis
+berikutnya adalah EDGE_CRACK, RAVELING, dan POLISH_AGG.
 
 ![Grafik kontribusi SHAP per jenis kerusakan pada model XGBoost](../outputs/pci-ml-26/n100_t0.2_s0.01_p0/f5_r10_s42_ti20/shap/06_shap_distress_type_importance_xgb.png)
 
@@ -116,3 +120,44 @@ prediksi PCI. Hasil numerik lengkap tersedia pada folder
 outputs/pci-ml-26/n100_t0.2_s0.01_p0/f5_r10_s42_ti20/shap/ dalam bentuk
 berkas nilai SHAP per segmen, tabel peringkat jenis kerusakan, tabel
 peringkat fitur agregat, dan metadata JSON.
+
+### Contoh perhitungan agregasi SHAP
+
+Pada `distress_type_table` di [shap.py](../src/pci_ml/shap.py), nilai SHAP
+per kolom keparasan dikelompokkan menurut jenis kerusakan terlebih dahulu.
+Cuplikan berikut menggambarkan urutan perhitungan yang sudah ada, bukan
+implementasi baru.
+
+```python
+for name, indices in _distress_groups(feature_names).items():
+    grouped = values[:, indices].sum(axis=1)
+    mean_abs_shap = float(np.abs(grouped).mean())
+```
+
+Untuk GATOR_CRACK pada
+[shap_values.csv](../outputs/pci-ml-26/n100_t0.2_s0.01_p0/f5_r10_s42_ti20/shap/shap_values.csv),
+penjumlahan dilakukan per segmen, lalu nilai mutlaknya diambil, baru
+direrata atas 238 segmen. Urutan ini tidak menjumlahkan rerata absolut per
+kolom keparasan. Dua segmen resmi mengilustrasikan langkah tersebut.
+
+| Segmen | L | M | H | Jumlah per segmen | Absolut |
+|---|---|---|---|---|---|
+| R002 S003 | -10.4763 | -5.3421 | 0.0000 | -15.8184 | 15.8184 |
+| R002 S037 | -13.0019 | 0.0357 | 0.0000 | -12.9662 | 12.9662 |
+
+Angka bertanda pada kolom jumlah hanya pembacaan aritmetika penjumlahan
+L, M, dan H, tanpa tafsiran arah SHAP. Rerata absolut GATOR_CRACK atas
+238 segmen adalah 4.350, sehingga pangsa pemeringkatannya terhadap jumlah
+rerata absolut seluruh 19 jenis kerusakan (8.557, pada
+[shap_distress_type_ranking.csv](../outputs/pci-ml-26/n100_t0.2_s0.01_p0/f5_r10_s42_ti20/shap/shap_distress_type_ranking.csv))
+adalah 4.350/8.557 ≈ 50.8%, sesuai `share_of_total_contribution`.
+
+Pangsa ini terpisah dari `share_of_all_features` pada empat fitur agregat
+di
+[shap_engineered_ranking.csv](../outputs/pci-ml-26/n100_t0.2_s0.01_p0/f5_r10_s42_ti20/shap/shap_engineered_ranking.csv),
+yang penyebutnya adalah jumlah mean absolute SHAP seluruh 59 fitur
+(TOTAL_DENSITY 40.7%, TOTAL_M 12.9%, TOTAL_H 12.4%, TOTAL_L 2.2%). Kedua
+ukuran memakai penyebut berbeda dan tidak dikonversi maupun disatukan.
+Tag `n100_t0.2_s0.01_p0`/`f5_r10_s42_ti20` serta rincian baseline dan
+jumlah fitur tercatat pada
+[shap_meta.json](../outputs/pci-ml-26/n100_t0.2_s0.01_p0/f5_r10_s42_ti20/shap/shap_meta.json).
